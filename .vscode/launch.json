@@ -1,0 +1,48 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch Example App",
+      "type": "dart",
+      "request": "launch",
+      "program": "example/lib/main.dart",
+      "cwd": "${workspaceFolder}",
+      "flutterMode": "debug",
+      "args": []
+    },
+    {
+      "name": "Launch Example App (Release)",
+      "type": "dart",
+      "request": "launch",
+      "program": "example/lib/main.dart",
+      "cwd": "${workspaceFolder}",
+      "flutterMode": "release",
+      "args": []
+    },
+    {
+      "name": "Launch Example App (Profile)",
+      "type": "dart",
+      "request": "launch",
+      "program": "example/lib/main.dart",
+      "cwd": "${workspaceFolder}",
+      "flutterMode": "profile",
+      "args": []
+    },
+    {
+      "name": "Run Package Tests",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/int_admob_test.dart",
+      "cwd": "${workspaceFolder}",
+      "console": "debugConsole"
+    },
+    {
+      "name": "Run All Tests",
+      "type": "dart",
+      "request": "launch",
+      "program": "test/",
+      "cwd": "${workspaceFolder}",
+      "console": "debugConsole"
+    }
+  ]
+}
