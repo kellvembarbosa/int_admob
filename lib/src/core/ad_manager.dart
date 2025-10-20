@@ -1,0 +1,400 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart' as gma;
+import '../core/ad_config.dart';
+import '../core/ad_logger.dart';
+import '../enums/ad_environment.dart';
+import '../enums/ad_status.dart';
+import '../enums/log_level.dart';
+import '../models/ad_callback.dart';
+import '../models/ad_error.dart';
+import '../models/ad_response.dart';
+import '../models/reward_item.dart';
+import '../services/interstitial_service.dart';
+import '../services/rewarded_service.dart';
+import '../utils/ad_cache.dart';
+import '../utils/frequency_controller.dart';
+import '../utils/interstitial_frequency_limiter.dart';
+
+/// Gerenciador centralizado de anúncios (Singleton)
+class AdManager {
+  static AdManager? _instance;
+  static AdManager get instance => _instance ??= AdManager._internal();
+
+  AdManager._internal();
+
+  final AdLogger _logger = AdLogger.instance;
+  final AdCache _cache = AdCache.instance;
+  final FrequencyController _frequencyController = FrequencyController.instance;
+  final InterstitialFrequencyLimiter _frequencyLimiter = InterstitialFrequencyLimiter.instance;
+  final InterstitialService _interstitialService = InterstitialService.instance;
+  final RewardedService _rewardedService = RewardedService.instance;
+
+  /// Configuração atual dos anúncios
+  AdConfig? _config;
+
+  /// Indica se o AdManager foi inicializado
+  bool _isInitialized = false;
+
+  /// Estados dos anúncios por tipo
+  final Map<String, AdStatus> _adStatus = {};
+
+  /// Anúncios carregados por tipo
+  final Map<String, dynamic> _loadedAds = {};
+
+  /// Controllers para streams de estado
+  final Map<String, StreamController<AdStatus>> _statusControllers = {};
+
+  /// Inicializa o AdManager com configuração
+  Future<void> initialize({required AdConfig config, bool enableLogging = true, LogLevel logLevel = LogLevel.info}) async {
+    if (_isInitialized) {
+      _logger.warning('AdManager already initialized');
+      return;
+    }
+
+    try {
+      // Inicializa o logger
+      _logger.initialize(level: logLevel, enabled: enableLogging);
+
+      // Valida configuração
+      if (!config.isValid) {
+        throw Exception('Invalid AdConfig: missing required ad unit IDs');
+      }
+
+      _config = config;
+
+      // Inicializa o Google Mobile Ads
+      await gma.MobileAds.instance.initialize();
+
+      // Configura ambiente de teste se necessário
+      if (config.environment.isTest) {
+        await _configureTestEnvironment();
+      }
+
+      // Inicializa estados
+      _initializeAdStatus();
+
+      // Pré-carrega anúncios se habilitado
+      if (config.enableAutoPreload) {
+        await preloadAllAds();
+      }
+
+      _isInitialized = true;
+      _logger.logInitialization('AdManager', true);
+      _logger.info('AdManager initialized successfully');
+      _logger.logConfiguration('AdManager', {
+        'environment': config.environment.description,
+        'platform': defaultTargetPlatform.toString(),
+        'autoPreload': config.enableAutoPreload,
+        'cacheTimeout': '${config.cacheTimeout.inMinutes} minutes',
+      });
+    } catch (e, stackTrace) {
+      _logger.logInitialization('AdManager', false, e.toString());
+      _logger.logException('AdManager.initialize', e as Exception, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Atualiza a configuração
+  void updateConfig(AdConfig config) {
+    if (!_isInitialized) {
+      _logger.warning('AdManager not initialized. Call initialize() first.');
+      return;
+    }
+
+    if (!config.isValid) {
+      _logger.error('Invalid AdConfig provided');
+      return;
+    }
+
+    _config = config;
+    _logger.info('AdConfig updated');
+  }
+
+  /// Obtém a configuração atual
+  AdConfig get config {
+    if (!_isInitialized) {
+      throw StateError('AdManager not initialized. Call initialize() first.');
+    }
+    return _config!;
+  }
+
+  /// Pré-carrega todos os tipos de anúncios
+  Future<void> preloadAllAds() async {
+    if (!_isInitialized) {
+      _logger.warning('AdManager not initialized');
+      return;
+    }
+
+    await _logger.logAsyncOperation('preloadAllAds', () async {
+      await Future.wait([preloadBanner(), preloadInterstitial(), preloadRewardedInterstitial(), preloadOpenAd()]);
+    });
+  }
+
+  /// Pré-carrega anúncio banner
+  Future<void> preloadBanner() async {
+    await _preloadAd('banner');
+  }
+
+  /// Pré-carrega anúncio interstitial
+  Future<void> preloadInterstitial() async {
+    await _preloadAd('interstitial');
+  }
+
+  /// Pré-carrega anúncio interstitial premiado
+  Future<void> preloadRewardedInterstitial() async {
+    await _preloadAd('rewarded_interstitial');
+  }
+
+  /// Pré-carrega app open ad
+  Future<void> preloadOpenAd() async {
+    await _preloadAd('open_ad');
+  }
+
+  /// Exibe anúncio interstitial
+  Future<bool> showInterstitial({void Function()? onDismissed, void Function(AdError error)? onFailed}) async {
+    return await _showAd('interstitial', AdCallback(onAdDismissed: onDismissed, onAdFailedToLoad: onFailed));
+  }
+
+  /// Exibe anúncio interstitial premiado
+  Future<bool> showRewardedInterstitial({
+    void Function(RewardItem reward)? onRewarded,
+    void Function()? onDismissed,
+    void Function(AdError error)? onFailed,
+  }) async {
+    return await _showAd('rewarded_interstitial', AdCallback(onRewarded: onRewarded, onAdDismissed: onDismissed, onAdFailedToLoad: onFailed));
+  }
+
+  /// Exibe app open ad
+  Future<bool> showOpenAd({void Function()? onDismissed, void Function(AdError error)? onFailed}) async {
+    return await _showAd('open_ad', AdCallback(onAdDismissed: onDismissed, onAdFailedToLoad: onFailed));
+  }
+
+  /// Obtém o status de um tipo de anúncio
+  AdStatus getBannerStatus() => _getAdStatus('banner');
+  AdStatus getInterstitialStatus() => _getAdStatus('interstitial');
+  AdStatus getRewardedInterstitialStatus() => _getAdStatus('rewarded_interstitial');
+  AdStatus getOpenAdStatus() => _getAdStatus('open_ad');
+
+  /// Obtém stream de status para um tipo de anúncio
+  Stream<AdStatus> getStatusStream(String adType) {
+    final controller = _statusControllers.putIfAbsent(adType, () => StreamController<AdStatus>.broadcast());
+    return controller.stream;
+  }
+
+  /// Limpa o cache
+  Future<void> clearCache() async {
+    await _cache.clearCache();
+    _loadedAds.clear();
+    _resetAllAdStatus();
+    _logger.info('Cache cleared');
+  }
+
+  /// Libera recursos
+  Future<void> dispose() async {
+    if (!_isInitialized) return;
+
+    // Descarta anúncios carregados
+    for (final ad in _loadedAds.values) {
+      // Verifica se o anúncio tem método dispose
+      if (ad.runtimeType.toString().contains('Ad')) {
+        try {
+          (ad as dynamic).dispose();
+        } catch (e) {
+          _logger.debug('Failed to dispose ad: $e');
+        }
+      }
+    }
+    _loadedAds.clear();
+
+    // Descarta controllers de stream
+    for (final controller in _statusControllers.values) {
+      controller.close();
+    }
+    _statusControllers.clear();
+
+    // Libera recursos dos serviços e utilitários
+    _cache.dispose();
+    _frequencyController.dispose();
+    _frequencyLimiter.dispose();
+    _interstitialService.dispose();
+    _rewardedService.dispose();
+
+    _isInitialized = false;
+    _logger.info('AdManager disposed');
+  }
+
+  /// Métodos privados
+
+  /// Configura ambiente de teste
+  Future<void> _configureTestEnvironment() async {
+    // Configura dispositivos de teste
+    final requestConfiguration = gma.RequestConfiguration(
+      testDeviceIds: <String>[], // Adicionar IDs de dispositivos de teste aqui
+    );
+    await gma.MobileAds.instance.updateRequestConfiguration(requestConfiguration);
+
+    _logger.info('Test environment configured');
+  }
+
+  /// Inicializa estados dos anúncios
+  void _initializeAdStatus() {
+    final adTypes = ['banner', 'interstitial', 'rewarded_interstitial', 'open_ad'];
+    for (final adType in adTypes) {
+      _adStatus[adType] = AdStatus.uninitialized;
+    }
+  }
+
+  /// Pré-carrega um tipo específico de anúncio
+  Future<void> _preloadAd(String adType) async {
+    if (!_isInitialized || _config == null) return;
+
+    try {
+      _setAdStatus(adType, AdStatus.loading);
+
+      // Verifica controle de frequência
+      final canRequest = await _frequencyController.canMakeRequest(adType, config: _config!.frequencyControl);
+
+      if (!canRequest) {
+        _setAdStatus(adType, AdStatus.failed);
+        _logger.debug('Request blocked by frequency control: $adType');
+        return;
+      }
+
+      // Tenta obter do cache primeiro
+      final cachedAd = await _cache.getAd(adType);
+      if (cachedAd != null) {
+        _loadedAds[adType] = cachedAd;
+        _setAdStatus(adType, AdStatus.ready);
+        _logger.debug('Ad loaded from cache: $adType');
+        return;
+      }
+
+      // Carrega novo anúncio
+      final adResponse = await _loadAdFromNetwork(adType);
+
+      if (adResponse.isSuccess && adResponse.ad != null) {
+        _loadedAds[adType] = adResponse.ad;
+        await _cache.storeAd(adType, adResponse.ad, _config!.cacheTimeout, adType: adType);
+        _setAdStatus(adType, AdStatus.ready);
+
+        await _frequencyController.recordRequest(adType, true);
+        _logger.logAdEvent(adType, 'loaded');
+      } else {
+        _setAdStatus(adType, AdStatus.failed);
+
+        if (adResponse.error != null) {
+          await _frequencyController.recordRequest(adType, false);
+          _logger.logAdError(adResponse.error!);
+        }
+      }
+    } catch (e, stackTrace) {
+      _setAdStatus(adType, AdStatus.failed);
+      await _frequencyController.recordRequest(adType, false);
+      _logger.logException('preloadAd($adType)', e as Exception, stackTrace);
+    }
+  }
+
+  /// Carrega anúncio da rede
+  Future<AdResponse> _loadAdFromNetwork(String adType) async {
+    // Implementação específica por tipo de anúncio
+    // Será implementada nos serviços específicos
+    return AdResponse.failure(AdError(code: 'NOT_IMPLEMENTED', message: 'Ad type $adType not implemented yet', domain: 'int_admob'));
+  }
+
+  /// Exibe um anúncio
+  Future<bool> _showAd(String adType, AdCallback callbacks) async {
+    if (!_isInitialized) {
+      _logger.warning('AdManager not initialized');
+      return false;
+    }
+
+    try {
+      final ad = _loadedAds[adType];
+      if (ad == null) {
+        // Tenta pré-carregar e exibir
+        await _preloadAd(adType);
+
+        // Verifica novamente após pré-carregamento
+        final newAd = _loadedAds[adType];
+        if (newAd == null) {
+          callbacks.callOnFallback();
+          return false;
+        }
+      }
+
+      _setAdStatus(adType, AdStatus.showing);
+
+      // Implementação específica por tipo de anúncio
+      // Será implementada nos serviços específicos
+
+      return true;
+    } catch (e, stackTrace) {
+      _logger.logException('showAd($adType)', e as Exception, stackTrace);
+      callbacks.callOnAdFailedToLoad(
+        AdError.fromException(e as Exception, adType: AdType.values.firstWhere((type) => type.name == adType, orElse: () => AdType.banner)),
+      );
+      return false;
+    }
+  }
+
+  /// Define o status de um anúncio
+  void _setAdStatus(String adType, AdStatus status) {
+    final oldStatus = _adStatus[adType];
+    _adStatus[adType] = status;
+
+    // Notifica mudança via stream
+    final controller = _statusControllers[adType];
+    if (controller != null && !controller.isClosed) {
+      controller.add(status);
+    }
+
+    if (oldStatus != status) {
+      _logger.debug('Ad status changed: $adType ${oldStatus?.description} -> ${status.description}');
+    }
+  }
+
+  /// Obtém o status de um anúncio
+  AdStatus _getAdStatus(String adType) {
+    return _adStatus[adType] ?? AdStatus.uninitialized;
+  }
+
+  /// Reseta todos os status de anúncios
+  void _resetAllAdStatus() {
+    for (final adType in _adStatus.keys) {
+      _setAdStatus(adType, AdStatus.uninitialized);
+    }
+  }
+
+  /// Obtém estatísticas do AdManager
+  Map<String, dynamic> getStats() {
+    return {
+      'initialized': _isInitialized,
+      'config': _config?.description,
+      'adStatus': _adStatus.map((k, v) => MapEntry(k, v.description)),
+      'loadedAds': _loadedAds.keys.toList(),
+      'cacheStats': _cache.getCacheStats(),
+      'frequencyStats': _frequencyController.getStats(),
+      'frequencyLimiterStats': _frequencyLimiter.getStats(),
+      'interstitialServiceStats': _interstitialService.getStats(),
+      'rewardedServiceStats': _rewardedService.getStats(),
+      'loggerStats': _logger.getStats(),
+    };
+  }
+
+  /// Converte string para AdType
+  AdType _getAdTypeEnum(String adType) {
+    switch (adType.toLowerCase()) {
+      case 'banner':
+        return AdType.banner;
+      case 'interstitial':
+        return AdType.interstitial;
+      case 'rewarded_interstitial':
+        return AdType.rewardedInterstitial;
+      case 'open_ad':
+        return AdType.openAd;
+      default:
+        return AdType.banner;
+    }
+  }
+}
