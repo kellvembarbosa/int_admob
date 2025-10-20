@@ -92,7 +92,7 @@ class FrequencyController {
       _startCleanupTimer();
       _logger.info('FrequencyController initialized');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController initialization', e as Exception, stackTrace);
+      _logger.logException('FrequencyController initialization', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
     }
   }
 
@@ -121,7 +121,7 @@ class FrequencyController {
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.canMakeRequest', e as Exception, stackTrace);
+      _logger.logException('FrequencyController.canMakeRequest', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
       return true; // Em caso de erro, permite a requisição
     }
   }
@@ -143,7 +143,7 @@ class FrequencyController {
 
       _logger.debug('Request recorded: $adType (${success ? 'success' : 'failure'})');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.recordRequest', e as Exception, stackTrace);
+      _logger.logException('FrequencyController.recordRequest', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
     }
   }
 
@@ -248,7 +248,7 @@ class FrequencyController {
 
       _logger.info('FrequencyController reset');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.reset', e as Exception, stackTrace);
+      _logger.logException('FrequencyController.reset', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
     }
   }
 

@@ -65,9 +65,13 @@ class InterstitialService {
 
       return await completer.future;
     } catch (e, stackTrace) {
-      _logger.logException('InterstitialService.loadInterstitial', e as Exception, stackTrace);
+      _logger.logException('InterstitialService.loadInterstitial', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.interstitial, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e is Exception ? e as Exception : Exception(e.toString()),
+        adType: AdType.interstitial,
+        stackTrace: stackTrace,
+      );
 
       _callback?.callOnAdFailedToLoad(adError);
       _callback = null;
@@ -102,9 +106,13 @@ class InterstitialService {
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('InterstitialService.showInterstitial', e as Exception, stackTrace);
+      _logger.logException('InterstitialService.showInterstitial', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.interstitial, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e is Exception ? e as Exception : Exception(e.toString()),
+        adType: AdType.interstitial,
+        stackTrace: stackTrace,
+      );
 
       _callback?.callOnAdFailedToLoad(adError);
       _callback = null;

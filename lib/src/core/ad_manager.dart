@@ -90,7 +90,7 @@ class AdManager {
       });
     } catch (e, stackTrace) {
       _logger.logInitialization('AdManager', false, e.toString());
-      _logger.logException('AdManager.initialize', e as Exception, stackTrace);
+      _logger.logException('AdManager.initialize', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
       rethrow;
     }
   }
@@ -152,8 +152,40 @@ class AdManager {
   }
 
   /// Exibe anúncio interstitial
-  Future<bool> showInterstitial({void Function()? onDismissed, void Function(AdError error)? onFailed}) async {
-    return await _showAd('interstitial', AdCallback(onAdDismissed: onDismissed, onAdFailedToLoad: onFailed));
+  Future<bool> showInterstitial({void Function()? onDismissed, void Function(AdError error)? onFailed, bool forceShow = false}) async {
+    if (!_isInitialized) {
+      _logger.warning('AdManager not initialized');
+      return false;
+    }
+
+    // Verifica limite de frequência
+    if (!_frequencyLimiter.canShowInterstitial(forceShow: forceShow)) {
+      _logger.info('Interstitial display blocked by frequency limit');
+      onFailed?.call(AdError(code: 'FREQUENCY_LIMIT', message: 'Interstitial display blocked by frequency limit', domain: 'int_admob'));
+      return false;
+    }
+
+    try {
+      final callback = AdCallback(
+        onAdDismissed: () {
+          _frequencyLimiter.registerInterstitialShow();
+          onDismissed?.call();
+        },
+        onAdFailedToLoad: onFailed,
+      );
+
+      final success = await _interstitialService.showInterstitial(callback: callback);
+
+      if (success) {
+        _frequencyLimiter.registerInterstitialShow();
+      }
+
+      return success;
+    } catch (e, stackTrace) {
+      _logger.logException('showInterstitial', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      onFailed?.call(AdError.fromException(e is Exception ? e as Exception : Exception(e.toString())));
+      return false;
+    }
   }
 
   /// Exibe anúncio interstitial premiado
@@ -161,8 +193,45 @@ class AdManager {
     void Function(RewardItem reward)? onRewarded,
     void Function()? onDismissed,
     void Function(AdError error)? onFailed,
+    bool forceShow = false,
   }) async {
-    return await _showAd('rewarded_interstitial', AdCallback(onRewarded: onRewarded, onAdDismissed: onDismissed, onAdFailedToLoad: onFailed));
+    if (!_isInitialized) {
+      _logger.warning('AdManager not initialized');
+      return false;
+    }
+
+    // Verifica limite de frequência
+    if (!_frequencyLimiter.canShowRewarded(forceShow: forceShow)) {
+      _logger.info('Rewarded interstitial display blocked by frequency limit');
+      onFailed?.call(AdError(code: 'FREQUENCY_LIMIT', message: 'Rewarded interstitial display blocked by frequency limit', domain: 'int_admob'));
+      return false;
+    }
+
+    try {
+      final callback = AdCallback(
+        onRewarded: (reward) {
+          _frequencyLimiter.registerRewardedShow();
+          onRewarded?.call(reward);
+        },
+        onAdDismissed: () {
+          _frequencyLimiter.registerRewardedShow();
+          onDismissed?.call();
+        },
+        onAdFailedToLoad: onFailed,
+      );
+
+      final success = await _rewardedService.showRewardedAd(callback: callback);
+
+      if (success) {
+        _frequencyLimiter.registerRewardedShow();
+      }
+
+      return success;
+    } catch (e, stackTrace) {
+      _logger.logException('showRewardedInterstitial', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      onFailed?.call(AdError.fromException(e is Exception ? e as Exception : Exception(e.toString())));
+      return false;
+    }
   }
 
   /// Exibe app open ad
@@ -261,6 +330,54 @@ class AdManager {
         return;
       }
 
+      // Para interstitial e premiado, usa os serviços diretamente
+      if (adType == 'interstitial') {
+        final adUnitId = _config!.getAdUnitId(adType);
+        if (adUnitId.isEmpty) {
+          _setAdStatus(adType, AdStatus.failed);
+          _logger.error('No ad unit ID for interstitial');
+          return;
+        }
+
+        final response = await _interstitialService.loadInterstitial(adUnitId: adUnitId);
+        if (response.isSuccess) {
+          _setAdStatus(adType, AdStatus.ready);
+          await _frequencyController.recordRequest(adType, true);
+          _logger.logAdEvent(adType, 'loaded');
+        } else {
+          _setAdStatus(adType, AdStatus.failed);
+          await _frequencyController.recordRequest(adType, false);
+          if (response.error != null) {
+            _logger.logAdError(response.error!);
+          }
+        }
+        return;
+      }
+
+      if (adType == 'rewarded_interstitial') {
+        final adUnitId = _config!.getAdUnitId(adType);
+        if (adUnitId.isEmpty) {
+          _setAdStatus(adType, AdStatus.failed);
+          _logger.error('No ad unit ID for rewarded_interstitial');
+          return;
+        }
+
+        final response = await _rewardedService.loadRewardedAd(adUnitId: adUnitId);
+        if (response.isSuccess) {
+          _setAdStatus(adType, AdStatus.ready);
+          await _frequencyController.recordRequest(adType, true);
+          _logger.logAdEvent(adType, 'loaded');
+        } else {
+          _setAdStatus(adType, AdStatus.failed);
+          await _frequencyController.recordRequest(adType, false);
+          if (response.error != null) {
+            _logger.logAdError(response.error!);
+          }
+        }
+        return;
+      }
+
+      // Para outros tipos de anúncio, usa o cache e a rede
       // Tenta obter do cache primeiro
       final cachedAd = await _cache.getAd(adType);
       if (cachedAd != null) {
@@ -291,49 +408,72 @@ class AdManager {
     } catch (e, stackTrace) {
       _setAdStatus(adType, AdStatus.failed);
       await _frequencyController.recordRequest(adType, false);
-      _logger.logException('preloadAd($adType)', e as Exception, stackTrace);
+      _logger.logException('_preloadAd($adType)', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
     }
   }
 
   /// Carrega anúncio da rede
   Future<AdResponse> _loadAdFromNetwork(String adType) async {
-    // Implementação específica por tipo de anúncio
-    // Será implementada nos serviços específicos
-    return AdResponse.failure(AdError(code: 'NOT_IMPLEMENTED', message: 'Ad type $adType not implemented yet', domain: 'int_admob'));
+    if (_config == null) {
+      return AdResponse.failure(AdError(code: 'NO_CONFIG', message: 'No configuration available', domain: 'int_admob'));
+    }
+
+    try {
+      final adUnitId = _config!.getAdUnitId(adType);
+      if (adUnitId.isEmpty) {
+        return AdResponse.failure(AdError(code: 'NO_AD_UNIT_ID', message: 'No ad unit ID for $adType', domain: 'int_admob'));
+      }
+
+      switch (adType) {
+        case 'interstitial':
+          return await _interstitialService.loadInterstitial(adUnitId: adUnitId);
+        case 'rewarded_interstitial':
+          return await _rewardedService.loadRewardedAd(adUnitId: adUnitId);
+        default:
+          return AdResponse.failure(AdError(code: 'UNSUPPORTED_TYPE', message: 'Ad type $adType not supported', domain: 'int_admob'));
+      }
+    } catch (e, stackTrace) {
+      _logger.logException('_loadAdFromNetwork($adType)', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      return AdResponse.failure(AdError.fromException(e is Exception ? e as Exception : Exception(e.toString())));
+    }
   }
 
   /// Exibe um anúncio
   Future<bool> _showAd(String adType, AdCallback callbacks) async {
     if (!_isInitialized) {
       _logger.warning('AdManager not initialized');
+      callbacks.callOnFallback();
       return false;
     }
 
     try {
-      final ad = _loadedAds[adType];
-      if (ad == null) {
-        // Tenta pré-carregar e exibir
-        await _preloadAd(adType);
+      // Para banners, usa a implementação existente
+      if (adType == 'banner') {
+        final ad = _loadedAds[adType];
+        if (ad == null) {
+          // Tenta pré-carregar e exibir
+          await _preloadAd(adType);
 
-        // Verifica novamente após pré-carregamento
-        final newAd = _loadedAds[adType];
-        if (newAd == null) {
-          callbacks.callOnFallback();
-          return false;
+          // Verifica novamente após pré-carregamento
+          final newAd = _loadedAds[adType];
+          if (newAd == null) {
+            callbacks.callOnFallback();
+            return false;
+          }
         }
+
+        _setAdStatus(adType, AdStatus.showing);
+        return true;
       }
 
-      _setAdStatus(adType, AdStatus.showing);
-
-      // Implementação específica por tipo de anúncio
-      // Será implementada nos serviços específicos
-
-      return true;
+      // Para outros tipos de anúncio, o método não é usado
+      // Em vez disso, os métodos específicos (showInterstitial, showRewardedInterstitial) são chamados diretamente
+      _logger.warning('_showAd called with unsupported ad type: $adType');
+      callbacks.callOnFallback();
+      return false;
     } catch (e, stackTrace) {
-      _logger.logException('showAd($adType)', e as Exception, stackTrace);
-      callbacks.callOnAdFailedToLoad(
-        AdError.fromException(e as Exception, adType: AdType.values.firstWhere((type) => type.name == adType, orElse: () => AdType.banner)),
-      );
+      _logger.logException('_showAd($adType)', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      callbacks.callOnAdFailedToLoad(AdError.fromException(e is Exception ? e as Exception : Exception(e.toString())));
       return false;
     }
   }

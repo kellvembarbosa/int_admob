@@ -30,7 +30,7 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
   Future<void> _showInterstitial() async {
     setState(() {
       _interstitialAttempts++;
-      _isLoading = true;
+      // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
     _logger.info('Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
@@ -41,15 +41,9 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
         onDismissed: () {
           _logger.info('Interstitial ad dismissed');
           _updateMessage('Interstitial ad dismissed');
-          setState(() {
-            _isLoading = false;
-          });
         },
         onFailed: (error) {
           _logger.error('Failed to show interstitial ad: $error');
-          setState(() {
-            _isLoading = false;
-          });
 
           // Verifica se foi bloqueado pelo limite de frequência
           if (error.code == 'FREQUENCY_LIMIT') {
@@ -64,16 +58,10 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
       );
 
       if (!success) {
-        setState(() {
-          _isLoading = false;
-        });
         _updateMessage('Failed to show interstitial ad');
       }
     } catch (e) {
       _logger.error('Exception showing interstitial ad: $e');
-      setState(() {
-        _isLoading = false;
-      });
       _updateMessage('Exception: $e');
     }
   }
@@ -82,7 +70,7 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
   Future<void> _showRewarded() async {
     setState(() {
       _rewardedAttempts++;
-      _isLoading = true;
+      // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
     _logger.info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
@@ -92,24 +80,15 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
       final success = await AdManager.instance.showRewardedInterstitial(
         onRewarded: (reward) {
           _logger.info('User earned reward: ${reward.amount} ${reward.type}');
-          setState(() {
-            _isLoading = false;
-          });
           _updateMessage('You earned ${reward.amount} ${reward.type}!');
           _showRewardDialog(reward);
         },
         onDismissed: () {
           _logger.info('Rewarded ad dismissed');
           _updateMessage('Rewarded ad dismissed');
-          setState(() {
-            _isLoading = false;
-          });
         },
         onFailed: (error) {
           _logger.error('Failed to show rewarded ad: $error');
-          setState(() {
-            _isLoading = false;
-          });
 
           // Verifica se foi bloqueado pelo limite de frequência
           if (error.code == 'FREQUENCY_LIMIT') {
@@ -124,16 +103,10 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
       );
 
       if (!success) {
-        setState(() {
-          _isLoading = false;
-        });
         _updateMessage('Failed to show rewarded ad');
       }
     } catch (e) {
       _logger.error('Exception showing rewarded ad: $e');
-      setState(() {
-        _isLoading = false;
-      });
       _updateMessage('Exception: $e');
     }
   }
@@ -148,30 +121,18 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
         onDismissed: () {
           _logger.info('Force displayed interstitial ad dismissed');
           _updateMessage('Force displayed interstitial ad dismissed');
-          setState(() {
-            _isLoading = false;
-          });
         },
         onFailed: (error) {
           _logger.error('Failed to force show interstitial ad: $error');
-          setState(() {
-            _isLoading = false;
-          });
           _updateMessage('Failed to force show interstitial: ${error.message}');
         },
       );
 
       if (!success) {
-        setState(() {
-          _isLoading = false;
-        });
         _updateMessage('Failed to force show interstitial ad');
       }
     } catch (e) {
       _logger.error('Exception force showing interstitial ad: $e');
-      setState(() {
-        _isLoading = false;
-      });
       _updateMessage('Exception: $e');
     }
   }
@@ -368,26 +329,17 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _showInterstitial,
+                      onPressed: _showInterstitial, // Botão nunca bloqueado
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.purple,
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 48),
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Show Interstitial'),
+                      child: const Text('Show Interstitial'),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _showRewarded,
+                      onPressed: _showRewarded, // Botão nunca bloqueado
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
@@ -397,7 +349,7 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _forceShowInterstitial,
+                      onPressed: _forceShowInterstitial, // Botão nunca bloqueado
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.orange,
                         foregroundColor: Colors.white,

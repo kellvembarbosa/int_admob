@@ -1,29 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:int_admob/int_admob.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/banner_screen.dart';
 import 'screens/interstitial_screen.dart';
 import 'screens/frequency_limiter_screen.dart';
+import 'test_ad_config.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inicializa o AdManager
+  // Detecta a plataforma atual
+  final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+
+  // Inicializa o AdManager com IDs de teste corretos
   await AdManager.instance.initialize(
     config: AdConfig(
-      androidIds: {
-        'banner': 'ca-app-pub-3940256099942544/6300978111',
-        'interstitial': 'ca-app-pub-3940256099942544/1033173712',
-        'rewarded': 'ca-app-pub-3940256099942544/5354046379',
-        'open_ad': 'ca-app-pub-3940256099942544/9257395921',
-      },
-      iosIds: {
-        'banner': 'ca-app-pub-3940256099942544/2934735716',
-        'interstitial': 'ca-app-pub-3940256099942544/4411468910',
-        'rewarded': 'ca-app-pub-3940256099942544/1712485313',
-        'open_ad': 'ca-app-pub-3940256099942544/5575463023',
-      },
+      androidIds: TestAdConfig.getAllAdUnitIds(isAndroid: true),
+      iosIds: TestAdConfig.getAllAdUnitIds(isAndroid: false),
       environment: AdEnvironment.test,
       enableAutoPreload: true,
       // Configura o intervalo mínimo entre anúncios para 15 segundos

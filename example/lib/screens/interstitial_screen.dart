@@ -51,7 +51,7 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
   Future<void> _showInterstitial() async {
     setState(() {
       _interstitialAttempts++;
-      _isLoading = true;
+      // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
     _logger.info('Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
@@ -64,14 +64,12 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
           _updateMessage('Interstitial ad dismissed');
           setState(() {
             _successCount++;
-            _isLoading = false;
           });
         },
         onFailed: (error) {
           _logger.error('Failed to show interstitial ad: $error');
           setState(() {
             _errorCount++;
-            _isLoading = false;
           });
 
           // Verifica se foi bloqueado pelo limite de frequência
@@ -87,16 +85,12 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
       );
 
       if (!success) {
-        setState(() {
-          _isLoading = false;
-        });
         _updateMessage('Failed to show interstitial ad');
       }
     } catch (e) {
       _logger.error('Exception showing interstitial ad: $e');
       setState(() {
         _errorCount++;
-        _isLoading = false;
       });
       _updateMessage('Exception: $e');
     }
@@ -106,7 +100,7 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
   Future<void> _showRewarded() async {
     setState(() {
       _rewardedAttempts++;
-      _isLoading = true;
+      // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
     _logger.info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
@@ -118,7 +112,6 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
           _logger.info('User earned reward: ${reward.amount} ${reward.type}');
           setState(() {
             _successCount++;
-            _isLoading = false;
           });
           _updateMessage('You earned ${reward.amount} ${reward.type}!');
           _showRewardDialog(reward);
@@ -126,15 +119,11 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
         onDismissed: () {
           _logger.info('Rewarded ad dismissed');
           _updateMessage('Rewarded ad dismissed');
-          setState(() {
-            _isLoading = false;
-          });
         },
         onFailed: (error) {
           _logger.error('Failed to show rewarded ad: $error');
           setState(() {
             _errorCount++;
-            _isLoading = false;
           });
 
           // Verifica se foi bloqueado pelo limite de frequência
@@ -150,16 +139,12 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
       );
 
       if (!success) {
-        setState(() {
-          _isLoading = false;
-        });
         _updateMessage('Failed to show rewarded ad');
       }
     } catch (e) {
       _logger.error('Exception showing rewarded ad: $e');
       setState(() {
         _errorCount++;
-        _isLoading = false;
       });
       _updateMessage('Exception: $e');
     }
@@ -292,41 +277,23 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _showInterstitial,
+                      onPressed: _showInterstitial, // Botão nunca bloqueado
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.orange,
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 48),
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Show Interstitial'),
+                      child: const Text('Show Interstitial'),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: _isLoading ? null : _showRewarded,
+                      onPressed: _showRewarded, // Botão nunca bloqueado
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 48),
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Show Rewarded'),
+                      child: const Text('Show Rewarded'),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(

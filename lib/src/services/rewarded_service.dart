@@ -66,9 +66,13 @@ class RewardedService {
 
       return await completer.future;
     } catch (e, stackTrace) {
-      _logger.logException('RewardedService.loadRewardedAd', e as Exception, stackTrace);
+      _logger.logException('RewardedService.loadRewardedAd', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.rewardedInterstitial, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e is Exception ? e as Exception : Exception(e.toString()),
+        adType: AdType.rewardedInterstitial,
+        stackTrace: stackTrace,
+      );
 
       _callback?.callOnAdFailedToLoad(adError);
       _callback = null;
@@ -111,9 +115,13 @@ class RewardedService {
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('RewardedService.showRewardedAd', e as Exception, stackTrace);
+      _logger.logException('RewardedService.showRewardedAd', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.rewardedInterstitial, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e is Exception ? e as Exception : Exception(e.toString()),
+        adType: AdType.rewardedInterstitial,
+        stackTrace: stackTrace,
+      );
 
       _callback?.callOnAdFailedToLoad(adError);
       _callback = null;

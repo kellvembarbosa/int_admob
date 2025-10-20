@@ -152,7 +152,7 @@ class AdCache {
       _logger.logCacheOperation('remove', key, true);
       _logger.debug('Ad removed from cache: $key');
     } catch (e, stackTrace) {
-      _logger.logException('AdCache.removeAd', e as Exception, stackTrace);
+      _logger.logException('AdCache.removeAd', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
       _logger.logCacheOperation('remove', key, false);
     }
   }
@@ -171,7 +171,7 @@ class AdCache {
 
       _logger.info('Cache cleared completely');
     } catch (e, stackTrace) {
-      _logger.logException('AdCache.clearCache', e as Exception, stackTrace);
+      _logger.logException('AdCache.clearCache', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
     }
   }
 
@@ -188,7 +188,7 @@ class AdCache {
       entry = await _getFromPreferences(key);
       return entry?.isValid ?? false;
     } catch (e, stackTrace) {
-      _logger.logException('AdCache.isAdValid', e as Exception, stackTrace);
+      _logger.logException('AdCache.isAdValid', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
       return false;
     }
   }

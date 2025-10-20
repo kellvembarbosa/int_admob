@@ -152,7 +152,7 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
       }
     } catch (e, stackTrace) {
       _logger.logException('AdBanner._initializeAd', e as Exception, stackTrace);
-      _showError(AdError.fromException(e as Exception, adType: AdType.banner, stackTrace: stackTrace));
+      _showError(AdError.fromException(e, adType: AdType.banner, stackTrace: stackTrace));
     }
   }
 
