@@ -10,7 +10,8 @@ import '../models/ad_response.dart';
 /// Serviço para gerenciamento de anúncios interstitial
 class InterstitialService {
   static InterstitialService? _instance;
-  static InterstitialService get instance => _instance ??= InterstitialService._internal();
+  static InterstitialService get instance =>
+      _instance ??= InterstitialService._internal();
 
   InterstitialService._internal();
 
@@ -26,7 +27,10 @@ class InterstitialService {
   bool _isShowing = false;
 
   /// Carrega um anúncio interstitial
-  Future<AdResponse<gma.InterstitialAd>> loadInterstitial({required String adUnitId, AdCallback? callback}) async {
+  Future<AdResponse<gma.InterstitialAd>> loadInterstitial({
+    required String adUnitId,
+    AdCallback? callback,
+  }) async {
     try {
       _logger.logAdEvent('interstitial', 'load_start', {'adUnitId': adUnitId});
 
@@ -53,9 +57,14 @@ class InterstitialService {
             completer.complete(AdResponse.success(ad));
           },
           onAdFailedToLoad: (gma.LoadAdError error) {
-            _logger.logAdEvent('interstitial', 'failed_to_load', {'error': error.toString()});
+            _logger.logAdEvent('interstitial', 'failed_to_load', {
+              'error': error.toString(),
+            });
 
-            final adError = AdError.fromLoadAdError(error, adType: AdType.interstitial);
+            final adError = AdError.fromLoadAdError(
+              error,
+              adType: AdType.interstitial,
+            );
             _callback?.callOnAdFailedToLoad(adError);
             _callback = null;
             completer.complete(AdResponse.failure(adError));
@@ -65,7 +74,11 @@ class InterstitialService {
 
       return await completer.future;
     } catch (e, stackTrace) {
-      _logger.logException('InterstitialService.loadInterstitial', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'InterstitialService.loadInterstitial',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
 
       final adError = AdError.fromException(
         e is Exception ? e as Exception : Exception(e.toString()),
@@ -106,7 +119,11 @@ class InterstitialService {
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('InterstitialService.showInterstitial', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'InterstitialService.showInterstitial',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
 
       final adError = AdError.fromException(
         e is Exception ? e as Exception : Exception(e.toString()),
@@ -173,7 +190,12 @@ class InterstitialService {
 
   /// Obtém estatísticas do serviço
   Map<String, dynamic> getStats() {
-    return {'isReady': isReady, 'isShowing': isShowing, 'hasAd': _interstitialAd != null, 'hasCallback': _callback != null};
+    return {
+      'isReady': isReady,
+      'isShowing': isShowing,
+      'hasAd': _interstitialAd != null,
+      'hasCallback': _callback != null,
+    };
   }
 
   /// Força o descarte do anúncio atual
@@ -194,11 +216,17 @@ class InterstitialService {
   }
 
   /// Recarrega o anúncio atual (se existir)
-  Future<AdResponse<gma.InterstitialAd>?> reload({String? adUnitId, AdCallback? callback}) async {
+  Future<AdResponse<gma.InterstitialAd>?> reload({
+    String? adUnitId,
+    AdCallback? callback,
+  }) async {
     if (_interstitialAd != null && adUnitId != null) {
       final currentAdUnitId = adUnitId;
       dispose();
-      return await loadInterstitial(adUnitId: currentAdUnitId, callback: callback);
+      return await loadInterstitial(
+        adUnitId: currentAdUnitId,
+        callback: callback,
+      );
     }
     return null;
   }

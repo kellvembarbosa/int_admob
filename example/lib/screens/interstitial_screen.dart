@@ -54,7 +54,8 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
       // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
-    _logger.info('Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
+    _logger.info(
+        'Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
     _updateMessage('Showing interstitial ad...');
 
     try {
@@ -103,7 +104,8 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
       // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
-    _logger.info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
+    _logger
+        .info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
     _updateMessage('Showing rewarded ad...');
 
     try {
@@ -194,9 +196,12 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
               Text('Errors: $_errorCount'),
               Text('Blocked: $_blockedCount'),
               const SizedBox(height: 16),
-              const Text('Frequency Limiter:', style: TextStyle(fontWeight: FontWeight.bold)),
-              Text('Can Show Interstitial: ${stats['interstitial']['canShow']}'),
-              Text('Remaining Time: ${stats['interstitial']['remainingTime']}s'),
+              const Text('Frequency Limiter:',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  'Can Show Interstitial: ${stats['interstitial']['canShow']}'),
+              Text(
+                  'Remaining Time: ${stats['interstitial']['remainingTime']}s'),
               Text('Can Show Rewarded: ${stats['rewarded']['canShow']}'),
               Text('Remaining Time: ${stats['rewarded']['remainingTime']}s'),
             ],
@@ -256,7 +261,8 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
                   _lastMessage.isEmpty ? 'Ready to show ads' : _lastMessage,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: _lastMessage.isNotEmpty ? FontWeight.bold : null,
+                    fontWeight:
+                        _lastMessage.isNotEmpty ? FontWeight.bold : null,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -273,7 +279,8 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
                   children: [
                     const Text(
                       'Actions',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
@@ -331,7 +338,8 @@ class _InterstitialScreenState extends State<InterstitialScreen> {
                   children: [
                     const Text(
                       'Statistics',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text('Interstitial Attempts: $_interstitialAttempts'),

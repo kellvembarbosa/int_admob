@@ -86,16 +86,16 @@ void main() async {
   await AdManager.instance.initialize(
     config: AdConfig(
       androidIds: {
-        'banner': 'ca-app-pub-xxx/xxx',
-        'interstitial': 'ca-app-pub-xxx/xxx',
-        'rewarded': 'ca-app-pub-xxx/xxx',
-        'open_ad': 'ca-app-pub-xxx/xxx',
+        AdUnitType.banner: 'ca-app-pub-xxx/xxx',
+        AdUnitType.interstitial: 'ca-app-pub-xxx/xxx',
+        AdUnitType.rewarded: 'ca-app-pub-xxx/xxx',
+        AdUnitType.appOpen: 'ca-app-pub-xxx/xxx',
       },
       iosIds: {
-        'banner': 'ca-app-pub-xxx/xxx',
-        'interstitial': 'ca-app-pub-xxx/xxx',
-        'rewarded': 'ca-app-pub-xxx/xxx',
-        'open_ad': 'ca-app-pub-xxx/xxx',
+        AdUnitType.banner: 'ca-app-pub-xxx/xxx',
+        AdUnitType.interstitial: 'ca-app-pub-xxx/xxx',
+        AdUnitType.rewarded: 'ca-app-pub-xxx/xxx',
+        AdUnitType.appOpen: 'ca-app-pub-xxx/xxx',
       },
       environment: AdEnvironment.production,
       enableAutoPreload: true,
@@ -306,16 +306,18 @@ final config = AdConfig(
   environment: AdEnvironment.test, // Usa IDs automaticamente
   // ... ou especifique manualmente
   androidIds: {
-    'banner': TestAdIds.androidBanner,
-    'interstitial': TestAdIds.androidInterstitial,
-    'rewarded': TestAdIds.androidRewarded,
-    'open_ad': TestAdIds.androidOpenAd,
+    AdUnitType.banner: TestAdIds.androidBanner,
+    AdUnitType.interstitial: TestAdIds.androidInterstitial,
+    AdUnitType.rewarded: TestAdIds.androidRewarded,
+    AdUnitType.rewardedInterstitial: TestAdIds.androidRewardedInterstitial,
+    AdUnitType.appOpen: TestAdIds.androidOpenAd,
   },
   iosIds: {
-    'banner': TestAdIds.iosBanner,
-    'interstitial': TestAdIds.iosInterstitial,
-    'rewarded': TestAdIds.iosRewarded,
-    'open_ad': TestAdIds.iosOpenAd,
+    AdUnitType.banner: TestAdIds.iosBanner,
+    AdUnitType.interstitial: TestAdIds.iosInterstitial,
+    AdUnitType.rewarded: TestAdIds.iosRewarded,
+    AdUnitType.rewardedInterstitial: TestAdIds.iosRewardedInterstitial,
+    AdUnitType.appOpen: TestAdIds.iosOpenAd,
   },
 );
 ```
@@ -342,7 +344,7 @@ final bannerStatus = AdManager.instance.getBannerStatus();
 final interstitialStatus = AdManager.instance.getInterstitialStatus();
 
 // Escutar mudanças de status
-AdManager.instance.getStatusStream('interstitial').listen((status) {
+AdManager.instance.getStatusStream(AdUnitType.interstitial).listen((status) {
   print('Status do interstitial: ${status.description}');
 });
 

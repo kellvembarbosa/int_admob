@@ -62,7 +62,13 @@ class AdLogger {
     final formattedMessage = _formatMessage(LogLevel.debug, message);
 
     if (Platform.isIOS || Platform.isAndroid) {
-      developer.log(formattedMessage, time: DateTime.now(), level: _getDeveloperLevel(LogLevel.debug), error: error, stackTrace: stackTrace);
+      developer.log(
+        formattedMessage,
+        time: DateTime.now(),
+        level: _getDeveloperLevel(LogLevel.debug),
+        error: error,
+        stackTrace: stackTrace,
+      );
     } else {
       print('${LogLevel.debug.colorCode}$formattedMessage\x1B[0m');
       if (error != null) print('  Error: $error');
@@ -77,7 +83,13 @@ class AdLogger {
     final formattedMessage = _formatMessage(LogLevel.info, message);
 
     if (Platform.isIOS || Platform.isAndroid) {
-      developer.log(formattedMessage, time: DateTime.now(), level: _getDeveloperLevel(LogLevel.info), error: error, stackTrace: stackTrace);
+      developer.log(
+        formattedMessage,
+        time: DateTime.now(),
+        level: _getDeveloperLevel(LogLevel.info),
+        error: error,
+        stackTrace: stackTrace,
+      );
     } else {
       print('${LogLevel.info.colorCode}$formattedMessage\x1B[0m');
       if (error != null) print('  Error: $error');
@@ -92,7 +104,13 @@ class AdLogger {
     final formattedMessage = _formatMessage(LogLevel.warning, message);
 
     if (Platform.isIOS || Platform.isAndroid) {
-      developer.log(formattedMessage, time: DateTime.now(), level: _getDeveloperLevel(LogLevel.warning), error: error, stackTrace: stackTrace);
+      developer.log(
+        formattedMessage,
+        time: DateTime.now(),
+        level: _getDeveloperLevel(LogLevel.warning),
+        error: error,
+        stackTrace: stackTrace,
+      );
     } else {
       print('${LogLevel.warning.colorCode}$formattedMessage\x1B[0m');
       if (error != null) print('  Error: $error');
@@ -107,7 +125,13 @@ class AdLogger {
     final formattedMessage = _formatMessage(LogLevel.error, message);
 
     if (Platform.isIOS || Platform.isAndroid) {
-      developer.log(formattedMessage, time: DateTime.now(), level: _getDeveloperLevel(LogLevel.error), error: error, stackTrace: stackTrace);
+      developer.log(
+        formattedMessage,
+        time: DateTime.now(),
+        level: _getDeveloperLevel(LogLevel.error),
+        error: error,
+        stackTrace: stackTrace,
+      );
     } else {
       print('${LogLevel.error.colorCode}$formattedMessage\x1B[0m');
       if (error != null) print('  Error: $error');
@@ -119,16 +143,22 @@ class AdLogger {
   void logAdEvent(String adType, String event, [Map<String, dynamic>? data]) {
     if (!_shouldLog(LogLevel.info)) return;
 
-    final dataStr = data != null && data.isNotEmpty ? ' | Data: ${data.toString()}' : '';
+    final dataStr =
+        data != null && data.isNotEmpty ? ' | Data: ${data.toString()}' : '';
 
     info('Ad Event: $adType -> $event$dataStr');
   }
 
   /// Log específico para performance
-  void logPerformance(String operation, Duration duration, [Map<String, dynamic>? data]) {
+  void logPerformance(
+    String operation,
+    Duration duration, [
+    Map<String, dynamic>? data,
+  ]) {
     if (!_shouldLog(LogLevel.debug)) return;
 
-    final dataStr = data != null && data.isNotEmpty ? ' | Data: ${data.toString()}' : '';
+    final dataStr =
+        data != null && data.isNotEmpty ? ' | Data: ${data.toString()}' : '';
 
     debug('Performance: $operation took ${duration.inMilliseconds}ms$dataStr');
   }
@@ -147,7 +177,10 @@ class AdLogger {
     if (success) {
       info('Component initialized: $component');
     } else {
-      final errorMsg = error != null ? 'Component initialization failed: $component - $error' : 'Component initialization failed: $component';
+      final errorMsg =
+          error != null
+              ? 'Component initialization failed: $component - $error'
+              : 'Component initialization failed: $component';
       this.error(errorMsg);
     }
   }
@@ -193,7 +226,12 @@ class AdLogger {
 
   /// Obtém estatísticas do logger
   Map<String, dynamic> getStats() {
-    return {'enabled': _enabled, 'level': _currentLevel.name, 'levelDescription': _currentLevel.description, 'platform': Platform.operatingSystem};
+    return {
+      'enabled': _enabled,
+      'level': _currentLevel.name,
+      'levelDescription': _currentLevel.description,
+      'platform': Platform.operatingSystem,
+    };
   }
 
   /// Reseta o logger para o estado inicial
@@ -209,12 +247,24 @@ class AdLogger {
 /// Extension para facilitar o uso do logger
 extension AdLoggerExtension on AdLogger {
   /// Método para log de exceções
-  void logException(String context, Exception exception, [StackTrace? stackTrace]) {
-    error('Exception in $context: ${exception.toString()}', exception, stackTrace);
+  void logException(
+    String context,
+    Exception exception, [
+    StackTrace? stackTrace,
+  ]) {
+    error(
+      'Exception in $context: ${exception.toString()}',
+      exception,
+      stackTrace,
+    );
   }
 
   /// Método para log de operações assíncronas
-  Future<T> logAsyncOperation<T>(String operation, Future<T> Function() func, {Map<String, dynamic>? data}) async {
+  Future<T> logAsyncOperation<T>(
+    String operation,
+    Future<T> Function() func, {
+    Map<String, dynamic>? data,
+  }) async {
     final stopwatch = Stopwatch()..start();
 
     try {
@@ -223,14 +273,26 @@ extension AdLoggerExtension on AdLogger {
       final result = await func();
 
       stopwatch.stop();
-      logPerformance(operation, stopwatch.elapsed, {'status': 'success', ...?data});
-      logAdEvent('operation', 'complete', {'operation': operation, 'duration': stopwatch.elapsedMilliseconds});
+      logPerformance(operation, stopwatch.elapsed, {
+        'status': 'success',
+        ...?data,
+      });
+      logAdEvent('operation', 'complete', {
+        'operation': operation,
+        'duration': stopwatch.elapsedMilliseconds,
+      });
 
       return result;
     } catch (e, stackTrace) {
       stopwatch.stop();
-      logPerformance(operation, stopwatch.elapsed, {'status': 'error', ...?data});
-      logAdEvent('operation', 'error', {'operation': operation, 'error': e.toString()});
+      logPerformance(operation, stopwatch.elapsed, {
+        'status': 'error',
+        ...?data,
+      });
+      logAdEvent('operation', 'error', {
+        'operation': operation,
+        'error': e.toString(),
+      });
 
       if (e is Exception) {
         logException(operation, e, stackTrace);

@@ -10,7 +10,8 @@ class FrequencyLimiterScreen extends StatefulWidget {
 
 class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
   final AdLogger _logger = AdLogger.instance;
-  final InterstitialFrequencyLimiter _frequencyLimiter = InterstitialFrequencyLimiter.instance;
+  final InterstitialFrequencyLimiter _frequencyLimiter =
+      InterstitialFrequencyLimiter.instance;
 
   int _interstitialAttempts = 0;
   int _rewardedAttempts = 0;
@@ -33,7 +34,8 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
       // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
-    _logger.info('Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
+    _logger.info(
+        'Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
     _updateMessage('Attempting to show interstitial...');
 
     try {
@@ -73,7 +75,8 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
       // Não bloqueia o botão, apenas atualiza as estatísticas
     });
 
-    _logger.info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
+    _logger
+        .info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
     _updateMessage('Attempting to show rewarded...');
 
     try {
@@ -163,7 +166,8 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
 
   /// Exibe diálogo de configuração
   void _showConfigDialog() {
-    final controller = TextEditingController(text: _customInterval.inSeconds.toString());
+    final controller =
+        TextEditingController(text: _customInterval.inSeconds.toString());
 
     showDialog(
       context: context,
@@ -277,10 +281,13 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
-                  _lastMessage.isEmpty ? 'Ready to test frequency limiter' : _lastMessage,
+                  _lastMessage.isEmpty
+                      ? 'Ready to test frequency limiter'
+                      : _lastMessage,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: _lastMessage.isNotEmpty ? FontWeight.bold : null,
+                    fontWeight:
+                        _lastMessage.isNotEmpty ? FontWeight.bold : null,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -298,18 +305,21 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
                   children: [
                     const Text(
                       'Real-time Statistics',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text('Interstitial Attempts: $_interstitialAttempts'),
                     Text('Blocked Interstitial: $_blockedInterstitialAttempts'),
-                    Text('Time Until Next Interstitial: ${interstitialRemaining}s'),
+                    Text(
+                        'Time Until Next Interstitial: ${interstitialRemaining}s'),
                     const SizedBox(height: 8),
                     Text('Rewarded Attempts: $_rewardedAttempts'),
                     Text('Blocked Rewarded: $_blockedRewardedAttempts'),
                     Text('Time Until Next Rewarded: ${rewardedRemaining}s'),
                     const SizedBox(height: 8),
-                    Text('Current Interval: ${_customInterval.inSeconds} seconds'),
+                    Text(
+                        'Current Interval: ${_customInterval.inSeconds} seconds'),
                   ],
                 ),
               ),
@@ -325,7 +335,8 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
                   children: [
                     const Text(
                       'Actions',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
@@ -349,7 +360,8 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: _forceShowInterstitial, // Botão nunca bloqueado
+                      onPressed:
+                          _forceShowInterstitial, // Botão nunca bloqueado
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.orange,
                         foregroundColor: Colors.white,
@@ -399,7 +411,8 @@ class _FrequencyLimiterScreenState extends State<FrequencyLimiterScreen> {
                   children: [
                     const Text(
                       'Information',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     const Text(

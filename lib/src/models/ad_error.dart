@@ -23,32 +23,59 @@ class AdError {
   /// Stack trace do erro (se disponível)
   final StackTrace? stackTrace;
 
-  AdError({required this.code, required this.message, required this.domain, this.adType, DateTime? timestamp, this.stackTrace})
-    : timestamp = timestamp ?? DateTime.now();
+  AdError({
+    required this.code,
+    required this.message,
+    required this.domain,
+    this.adType,
+    DateTime? timestamp,
+    this.stackTrace,
+  }) : timestamp = timestamp ?? DateTime.now();
 
   /// Cria um AdError a partir de uma exceção genérica
-  factory AdError.fromException(Exception exception, {AdType? adType, StackTrace? stackTrace}) {
-    return AdError(code: 'EXCEPTION', message: exception.toString(), domain: 'int_admob', adType: adType, stackTrace: stackTrace);
+  factory AdError.fromException(
+    Exception exception, {
+    AdType? adType,
+    StackTrace? stackTrace,
+  }) {
+    return AdError(
+      code: 'EXCEPTION',
+      message: exception.toString(),
+      domain: 'int_admob',
+      adType: adType,
+      stackTrace: stackTrace,
+    );
   }
 
   /// Cria um AdError a partir de um LoadAdError do Google Mobile Ads
   factory AdError.fromLoadAdError(dynamic loadAdError, {AdType? adType}) {
-    return AdError(code: loadAdError.code.toString(), message: loadAdError.message, domain: loadAdError.domain, adType: adType);
+    return AdError(
+      code: loadAdError.code.toString(),
+      message: loadAdError.message,
+      domain: loadAdError.domain,
+      adType: adType,
+    );
   }
 
   /// Verifica se é um erro de rede
   bool get isNetworkError {
-    return code.contains('network') || code.contains('connection') || message.toLowerCase().contains('network');
+    return code.contains('network') ||
+        code.contains('connection') ||
+        message.toLowerCase().contains('network');
   }
 
   /// Verifica se é um erro de configuração
   bool get isConfigurationError {
-    return code.contains('configuration') || code.contains('invalid') || message.toLowerCase().contains('configuration');
+    return code.contains('configuration') ||
+        code.contains('invalid') ||
+        message.toLowerCase().contains('configuration');
   }
 
   /// Verifica se é um erro de sem anúncio disponível
   bool get isNoAdAvailableError {
-    return code.contains('no_fill') || code.contains('no_ad') || message.toLowerCase().contains('no ad');
+    return code.contains('no_fill') ||
+        code.contains('no_ad') ||
+        message.toLowerCase().contains('no ad');
   }
 
   /// Obtém uma descrição formatada do erro
@@ -71,7 +98,11 @@ class AdError {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is AdError && other.code == code && other.message == message && other.domain == domain && other.adType == adType;
+    return other is AdError &&
+        other.code == code &&
+        other.message == message &&
+        other.domain == domain &&
+        other.adType == adType;
   }
 
   @override

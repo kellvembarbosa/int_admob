@@ -77,30 +77,45 @@ class AdManager {
 
 ```dart
 class AdConfig {
-  final Map<String, String> androidIds;
-  final Map<String, String> iosIds;
+  final Map<AdUnitType, String> androidIds;
+  final Map<AdUnitType, String> iosIds;
   final AdEnvironment environment;
   final Duration cacheTimeout;
   final int maxRetries;
   final Duration retryDelay;
   final FrequencyControlConfig frequencyControl;
   final bool enableAutoPreload;
-  
-  const AdConfig({
-    required this.androidIds,
-    required this.iosIds,
+  final Duration interstitialShowInterval;
+
+  AdConfig({
+    required Map<AdUnitType, String> androidIds,
+    required Map<AdUnitType, String> iosIds,
     this.environment = AdEnvironment.production,
     this.cacheTimeout = const Duration(hours: 1),
     this.maxRetries = 3,
     this.retryDelay = const Duration(seconds: 5),
     this.frequencyControl = const FrequencyControlConfig(),
     this.enableAutoPreload = true,
+    this.interstitialShowInterval = const Duration(seconds: 30),
+  })  : androidIds = Map.unmodifiable(androidIds),
+        iosIds = Map.unmodifiable(iosIds);
+
+  factory AdConfig.withDefaults({
+    required AdEnvironment environment,
+    Map<AdUnitType, String>? androidOverrides,
+    Map<AdUnitType, String>? iosOverrides,
+    Duration cacheTimeout = const Duration(hours: 1),
+    int maxRetries = 3,
+    Duration retryDelay = const Duration(seconds: 5),
+    FrequencyControlConfig frequencyControl = const FrequencyControlConfig(),
+    bool enableAutoPreload = true,
+    Duration interstitialShowInterval = const Duration(seconds: 30),
   });
-  
-  String getAdUnitId(String adType) {
-    final ids = Platform.isIOS ? iosIds : androidIds;
-    return ids[adType] ?? '';
-  }
+
+  String getAdUnitIdByType(AdUnitType adType, {AdPlatform? platform});
+
+  @Deprecated('Use getAdUnitIdByType')
+  String getAdUnitId(String adType);
 }
 
 class FrequencyControlConfig {
@@ -341,12 +356,14 @@ class AdLogger {
 class TestAdIds {
   static const String androidBanner = 'ca-app-pub-3940256099942544/6300978111';
   static const String androidInterstitial = 'ca-app-pub-3940256099942544/1033173712';
-  static const String androidRewarded = 'ca-app-pub-3940256099942544/5354046379';
+  static const String androidRewarded = 'ca-app-pub-3940256099942544/5224354917';
+  static const String androidRewardedInterstitial = 'ca-app-pub-3940256099942544/5354046379';
   static const String androidOpenAd = 'ca-app-pub-3940256099942544/9257395921';
   
   static const String iosBanner = 'ca-app-pub-3940256099942544/2934735716';
   static const String iosInterstitial = 'ca-app-pub-3940256099942544/4411468910';
   static const String iosRewarded = 'ca-app-pub-3940256099942544/1712485313';
+  static const String iosRewardedInterstitial = 'ca-app-pub-3940256099942544/6978759866';
   static const String iosOpenAd = 'ca-app-pub-3940256099942544/5575463023';
 }
 ```
@@ -397,16 +414,18 @@ class TestAdIds {
 await AdManager.instance.initialize(
   config: AdConfig(
     androidIds: {
-      'banner': 'ca-app-pub-xxx/xxx',
-      'interstitial': 'ca-app-pub-xxx/xxx',
-      'rewarded': 'ca-app-pub-xxx/xxx',
-      'open_ad': 'ca-app-pub-xxx/xxx',
+      AdUnitType.banner: 'ca-app-pub-xxx/xxx',
+      AdUnitType.interstitial: 'ca-app-pub-xxx/xxx',
+      AdUnitType.rewarded: 'ca-app-pub-xxx/xxx',
+      AdUnitType.rewardedInterstitial: 'ca-app-pub-xxx/xxx',
+      AdUnitType.appOpen: 'ca-app-pub-xxx/xxx',
     },
     iosIds: {
-      'banner': 'ca-app-pub-xxx/xxx',
-      'interstitial': 'ca-app-pub-xxx/xxx',
-      'rewarded': 'ca-app-pub-xxx/xxx',
-      'open_ad': 'ca-app-pub-xxx/xxx',
+      AdUnitType.banner: 'ca-app-pub-xxx/xxx',
+      AdUnitType.interstitial: 'ca-app-pub-xxx/xxx',
+      AdUnitType.rewarded: 'ca-app-pub-xxx/xxx',
+      AdUnitType.rewardedInterstitial: 'ca-app-pub-xxx/xxx',
+      AdUnitType.appOpen: 'ca-app-pub-xxx/xxx',
     },
     environment: AdEnvironment.test,
     cacheTimeout: Duration(minutes: 30),

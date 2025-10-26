@@ -5,7 +5,8 @@ import '../core/ad_config.dart';
 /// Serviço para controle de frequência de exibição de anúncios interstitial
 class InterstitialFrequencyLimiter {
   static InterstitialFrequencyLimiter? _instance;
-  static InterstitialFrequencyLimiter get instance => _instance ??= InterstitialFrequencyLimiter._internal();
+  static InterstitialFrequencyLimiter get instance =>
+      _instance ??= InterstitialFrequencyLimiter._internal();
 
   InterstitialFrequencyLimiter._internal();
 
@@ -28,7 +29,8 @@ class InterstitialFrequencyLimiter {
   /// Atualiza a configuração do limitador
   void updateConfig(AdConfig config) {
     _interstitialShowInterval = config.interstitialShowInterval;
-    _rewardedShowInterval = config.interstitialShowInterval; // Usa o mesmo intervalo por padrão
+    _rewardedShowInterval =
+        config.interstitialShowInterval; // Usa o mesmo intervalo por padrão
 
     _logger.debug(
       'Interstitial frequency limiter updated: '
@@ -161,7 +163,9 @@ class InterstitialFrequencyLimiter {
   /// Define o intervalo mínimo para anúncios interstitial
   void setInterstitialInterval(Duration duration) {
     _interstitialShowInterval = duration;
-    _logger.info('Interstitial show interval set to ${duration.inSeconds} seconds');
+    _logger.info(
+      'Interstitial show interval set to ${duration.inSeconds} seconds',
+    );
   }
 
   /// Define o intervalo mínimo para anúncios premiado
@@ -202,17 +206,31 @@ class InterstitialFrequencyLimiter {
     buffer.writeln('Current Time: ${stats['currentTime']}');
 
     buffer.writeln('\n--- Interstitial Ads ---');
-    buffer.writeln('Last Show: ${stats['interstitial']['lastShowTime'] ?? 'Never'}');
+    buffer.writeln(
+      'Last Show: ${stats['interstitial']['lastShowTime'] ?? 'Never'}',
+    );
     buffer.writeln('Can Show: ${stats['interstitial']['canShow']}');
-    buffer.writeln('Remaining Time: ${stats['interstitial']['remainingTime']} seconds');
-    buffer.writeln('Configured Interval: ${stats['interstitial']['interval']} seconds');
-    buffer.writeln('Blocked Attempts: ${stats['interstitial']['blockedAttempts']}');
+    buffer.writeln(
+      'Remaining Time: ${stats['interstitial']['remainingTime']} seconds',
+    );
+    buffer.writeln(
+      'Configured Interval: ${stats['interstitial']['interval']} seconds',
+    );
+    buffer.writeln(
+      'Blocked Attempts: ${stats['interstitial']['blockedAttempts']}',
+    );
 
     buffer.writeln('\n--- Rewarded Ads ---');
-    buffer.writeln('Last Show: ${stats['rewarded']['lastShowTime'] ?? 'Never'}');
+    buffer.writeln(
+      'Last Show: ${stats['rewarded']['lastShowTime'] ?? 'Never'}',
+    );
     buffer.writeln('Can Show: ${stats['rewarded']['canShow']}');
-    buffer.writeln('Remaining Time: ${stats['rewarded']['remainingTime']} seconds');
-    buffer.writeln('Configured Interval: ${stats['rewarded']['interval']} seconds');
+    buffer.writeln(
+      'Remaining Time: ${stats['rewarded']['remainingTime']} seconds',
+    );
+    buffer.writeln(
+      'Configured Interval: ${stats['rewarded']['interval']} seconds',
+    );
     buffer.writeln('Blocked Attempts: ${stats['rewarded']['blockedAttempts']}');
 
     buffer.writeln('\n=== End Report ===');

@@ -3,14 +3,19 @@ import 'dart:collection';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/ad_logger.dart';
 import '../core/ad_config.dart';
+import '../enums/ad_unit_type.dart';
 
 /// Entrada de registro de requisição
 class RequestEntry {
   final DateTime timestamp;
   final bool success;
-  final String adType;
+  final AdUnitType adType;
 
-  RequestEntry({required this.timestamp, required this.success, required this.adType});
+  RequestEntry({
+    required this.timestamp,
+    required this.success,
+    required this.adType,
+  });
 }
 
 /// Estatísticas de requisições para um tipo de anúncio
@@ -49,10 +54,18 @@ class RequestStats {
   }
 
   /// Calcula o próximo backoff
-  Duration calculateNextBackoff(Duration baseDelay, double multiplier, Duration maxDelay) {
+  Duration calculateNextBackoff(
+    Duration baseDelay,
+    double multiplier,
+    Duration maxDelay,
+  ) {
     if (consecutiveFailures <= 1) return Duration.zero;
 
-    final nextBackoff = Duration(milliseconds: (baseDelay.inMilliseconds * (multiplier * (consecutiveFailures - 1))).round());
+    final nextBackoff = Duration(
+      milliseconds:
+          (baseDelay.inMilliseconds * (multiplier * (consecutiveFailures - 1)))
+              .round(),
+    );
 
     return nextBackoff > maxDelay ? maxDelay : nextBackoff;
   }
@@ -72,7 +85,8 @@ class RequestStats {
 /// Controlador de frequência para evitar sobrecarga de requisições
 class FrequencyController {
   static FrequencyController? _instance;
-  static FrequencyController get instance => _instance ??= FrequencyController._internal();
+  static FrequencyController get instance =>
+      _instance ??= FrequencyController._internal();
 
   FrequencyController._internal() {
     _initialize();
@@ -92,116 +106,173 @@ class FrequencyController {
       _startCleanupTimer();
       _logger.info('FrequencyController initialized');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController initialization', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'FrequencyController initialization',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
     }
   }
 
   /// Inicia o timer de limpeza automática
   void _startCleanupTimer() {
     _cleanupTimer?.cancel();
-    _cleanupTimer = Timer.periodic(Duration(minutes: 10), (_) => _cleanupOldEntries());
+    _cleanupTimer = Timer.periodic(
+      Duration(minutes: 10),
+      (_) => _cleanupOldEntries(),
+    );
   }
 
   /// Verifica se pode fazer uma requisição para o tipo de anúncio
-  Future<bool> canMakeRequest(String adType, {FrequencyControlConfig? config}) async {
+  Future<bool> canMakeRequest(
+    AdUnitType adType, {
+    FrequencyControlConfig? config,
+  }) async {
     try {
       final effectiveConfig = config ?? FrequencyControlConfig();
+      final key = adType.identifier;
 
       // Verifica limites de tempo
-      if (!_checkTimeLimits(adType, effectiveConfig)) {
-        _logger.debug('Request blocked by time limits: $adType');
+      if (!_checkTimeLimits(key, effectiveConfig)) {
+        _logger.debug('Request blocked by time limits: $key');
         return false;
       }
 
       // Verifica backoff exponencial
-      if (!_checkBackoff(adType, effectiveConfig)) {
-        _logger.debug('Request blocked by backoff: $adType');
+      if (!_checkBackoff(key, effectiveConfig)) {
+        _logger.debug('Request blocked by backoff: $key');
         return false;
       }
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.canMakeRequest', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'FrequencyController.canMakeRequest',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
       return true; // Em caso de erro, permite a requisição
     }
   }
 
   /// Registra uma requisição
-  Future<void> recordRequest(String adType, bool success, {FrequencyControlConfig? config}) async {
+  Future<void> recordRequest(
+    AdUnitType adType,
+    bool success, {
+    FrequencyControlConfig? config,
+  }) async {
     try {
       final effectiveConfig = config ?? FrequencyControlConfig();
-      final entry = RequestEntry(timestamp: DateTime.now(), success: success, adType: adType);
+      final key = adType.identifier;
+      final entry = RequestEntry(
+        timestamp: DateTime.now(),
+        success: success,
+        adType: adType,
+      );
 
       // Adiciona ao histórico
-      _addToHistory(adType, entry);
+      _addToHistory(key, entry);
 
       // Atualiza estatísticas
-      _updateStats(adType, success, effectiveConfig);
+      _updateStats(key, success, effectiveConfig);
 
       // Persiste estatísticas
-      await _persistStats(adType);
+      await _persistStats(key);
 
-      _logger.debug('Request recorded: $adType (${success ? 'success' : 'failure'})');
+      _logger.debug(
+        'Request recorded: $key (${success ? 'success' : 'failure'})',
+      );
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.recordRequest', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'FrequencyController.recordRequest',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
     }
   }
 
   /// Registra uma impressão
-  Future<void> recordImpression(String adType) async {
+  Future<void> recordImpression(AdUnitType adType) async {
     try {
       // Impressões não contam para limites de requisição
       // Mas podem ser usadas para estatísticas futuras
-      _logger.debug('Impression recorded: $adType');
+      _logger.debug('Impression recorded: ${adType.identifier}');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.recordImpression', e as Exception, stackTrace);
+      _logger.logException(
+        'FrequencyController.recordImpression',
+        e as Exception,
+        stackTrace,
+      );
     }
   }
 
   /// Obtém o delay até a próxima requisição permitida
-  Duration getNextRequestDelay(String adType, {FrequencyControlConfig? config}) {
+  Duration getNextRequestDelay(
+    AdUnitType adType, {
+    FrequencyControlConfig? config,
+  }) {
     try {
       final effectiveConfig = config ?? FrequencyControlConfig();
+      final key = adType.identifier;
       final now = DateTime.now();
 
       // Verifica se está em backoff
-      final stats = _requestStats[adType];
+      final stats = _requestStats[key];
       if (stats?.isInBackoff == true) {
         final backoffEnd = now.add(stats!.currentBackoff);
         return backoffEnd.difference(now);
       }
 
       // Verifica limites de tempo
-      final history = _requestHistory[adType];
+      final history = _requestHistory[key];
       if (history != null) {
         // Verifica limite por minuto
         final minuteAgo = now.subtract(Duration(minutes: 1));
-        final recentMinuteRequests = history.where((e) => e.timestamp.isAfter(minuteAgo)).length;
+        final recentMinuteRequests =
+            history.where((e) => e.timestamp.isAfter(minuteAgo)).length;
         if (recentMinuteRequests >= effectiveConfig.maxRequestsPerMinute) {
-          final oldestRecent = history.where((e) => e.timestamp.isAfter(minuteAgo)).reduce((a, b) => a.timestamp.isBefore(b.timestamp) ? a : b);
-          return minuteAgo.add(Duration(minutes: 1)).difference(oldestRecent.timestamp);
+          final oldestRecent = history
+              .where((e) => e.timestamp.isAfter(minuteAgo))
+              .reduce((a, b) => a.timestamp.isBefore(b.timestamp) ? a : b);
+          return minuteAgo
+              .add(Duration(minutes: 1))
+              .difference(oldestRecent.timestamp);
         }
 
         // Verifica limite por hora
         final hourAgo = now.subtract(Duration(hours: 1));
-        final recentHourRequests = history.where((e) => e.timestamp.isAfter(hourAgo)).length;
+        final recentHourRequests =
+            history.where((e) => e.timestamp.isAfter(hourAgo)).length;
         if (recentHourRequests >= effectiveConfig.maxRequestsPerHour) {
-          final oldestRecent = history.where((e) => e.timestamp.isAfter(hourAgo)).reduce((a, b) => a.timestamp.isBefore(b.timestamp) ? a : b);
-          return hourAgo.add(Duration(hours: 1)).difference(oldestRecent.timestamp);
+          final oldestRecent = history
+              .where((e) => e.timestamp.isAfter(hourAgo))
+              .reduce((a, b) => a.timestamp.isBefore(b.timestamp) ? a : b);
+          return hourAgo
+              .add(Duration(hours: 1))
+              .difference(oldestRecent.timestamp);
         }
 
         // Verifica limite por dia
         final dayAgo = now.subtract(Duration(days: 1));
-        final recentDayRequests = history.where((e) => e.timestamp.isAfter(dayAgo)).length;
+        final recentDayRequests =
+            history.where((e) => e.timestamp.isAfter(dayAgo)).length;
         if (recentDayRequests >= effectiveConfig.maxRequestsPerDay) {
-          final oldestRecent = history.where((e) => e.timestamp.isAfter(dayAgo)).reduce((a, b) => a.timestamp.isBefore(b.timestamp) ? a : b);
-          return dayAgo.add(Duration(days: 1)).difference(oldestRecent.timestamp);
+          final oldestRecent = history
+              .where((e) => e.timestamp.isAfter(dayAgo))
+              .reduce((a, b) => a.timestamp.isBefore(b.timestamp) ? a : b);
+          return dayAgo
+              .add(Duration(days: 1))
+              .difference(oldestRecent.timestamp);
         }
       }
 
       return Duration.zero;
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.getNextRequestDelay', e as Exception, stackTrace);
+      _logger.logException(
+        'FrequencyController.getNextRequestDelay',
+        e as Exception,
+        stackTrace,
+      );
       return Duration.zero;
     }
   }
@@ -224,13 +295,41 @@ class FrequencyController {
         'currentBackoffMs': requestStats.currentBackoff.inMilliseconds,
         'lastRequestTime': requestStats.lastRequestTime?.toIso8601String(),
         'lastSuccessTime': requestStats.lastSuccessTime?.toIso8601String(),
-        'recentRequestsMinute': history?.where((e) => e.timestamp.isAfter(DateTime.now().subtract(Duration(minutes: 1)))).length ?? 0,
-        'recentRequestsHour': history?.where((e) => e.timestamp.isAfter(DateTime.now().subtract(Duration(hours: 1)))).length ?? 0,
-        'recentRequestsDay': history?.where((e) => e.timestamp.isAfter(DateTime.now().subtract(Duration(days: 1)))).length ?? 0,
+        'recentRequestsMinute':
+            history
+                ?.where(
+                  (e) => e.timestamp.isAfter(
+                    DateTime.now().subtract(Duration(minutes: 1)),
+                  ),
+                )
+                .length ??
+            0,
+        'recentRequestsHour':
+            history
+                ?.where(
+                  (e) => e.timestamp.isAfter(
+                    DateTime.now().subtract(Duration(hours: 1)),
+                  ),
+                )
+                .length ??
+            0,
+        'recentRequestsDay':
+            history
+                ?.where(
+                  (e) => e.timestamp.isAfter(
+                    DateTime.now().subtract(Duration(days: 1)),
+                  ),
+                )
+                .length ??
+            0,
       };
     }
 
-    return {'adTypes': stats, 'totalAdTypes': _requestStats.length, 'cleanupTimerActive': _cleanupTimer?.isActive ?? false};
+    return {
+      'adTypes': stats,
+      'totalAdTypes': _requestStats.length,
+      'cleanupTimerActive': _cleanupTimer?.isActive ?? false,
+    };
   }
 
   /// Reseta todas as estatísticas
@@ -240,7 +339,9 @@ class FrequencyController {
       _requestStats.clear();
 
       if (_prefs != null) {
-        final keys = _prefs!.getKeys().where((key) => key.startsWith('freq_stats_'));
+        final keys = _prefs!.getKeys().where(
+          (key) => key.startsWith('freq_stats_'),
+        );
         for (final key in keys) {
           await _prefs!.remove(key);
         }
@@ -248,7 +349,11 @@ class FrequencyController {
 
       _logger.info('FrequencyController reset');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController.reset', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'FrequencyController.reset',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
     }
   }
 
@@ -261,21 +366,24 @@ class FrequencyController {
 
     // Verifica limite por minuto
     final minuteAgo = now.subtract(Duration(minutes: 1));
-    final recentMinuteRequests = history.where((e) => e.timestamp.isAfter(minuteAgo)).length;
+    final recentMinuteRequests =
+        history.where((e) => e.timestamp.isAfter(minuteAgo)).length;
     if (recentMinuteRequests >= config.maxRequestsPerMinute) {
       return false;
     }
 
     // Verifica limite por hora
     final hourAgo = now.subtract(Duration(hours: 1));
-    final recentHourRequests = history.where((e) => e.timestamp.isAfter(hourAgo)).length;
+    final recentHourRequests =
+        history.where((e) => e.timestamp.isAfter(hourAgo)).length;
     if (recentHourRequests >= config.maxRequestsPerHour) {
       return false;
     }
 
     // Verifica limite por dia
     final dayAgo = now.subtract(Duration(days: 1));
-    final recentDayRequests = history.where((e) => e.timestamp.isAfter(dayAgo)).length;
+    final recentDayRequests =
+        history.where((e) => e.timestamp.isAfter(dayAgo)).length;
     if (recentDayRequests >= config.maxRequestsPerDay) {
       return false;
     }
@@ -311,12 +419,20 @@ class FrequencyController {
   }
 
   /// Atualiza estatísticas
-  void _updateStats(String adType, bool success, FrequencyControlConfig config) {
+  void _updateStats(
+    String adType,
+    bool success,
+    FrequencyControlConfig config,
+  ) {
     final stats = _requestStats.putIfAbsent(adType, () => RequestStats());
     stats.recordRequest(success);
 
     if (!success) {
-      stats.currentBackoff = stats.calculateNextBackoff(config.backoffBaseDelay, config.backoffMultiplier, config.maxBackoffDelay);
+      stats.currentBackoff = stats.calculateNextBackoff(
+        config.backoffBaseDelay,
+        config.backoffMultiplier,
+        config.maxBackoffDelay,
+      );
     }
   }
 
@@ -335,7 +451,11 @@ class FrequencyController {
 
       _logger.debug('FrequencyController cleanup completed');
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController._cleanupOldEntries', e as Exception, stackTrace);
+      _logger.logException(
+        'FrequencyController._cleanupOldEntries',
+        e as Exception,
+        stackTrace,
+      );
     }
   }
 
@@ -344,7 +464,9 @@ class FrequencyController {
     if (_prefs == null) return;
 
     try {
-      final keys = _prefs!.getKeys().where((key) => key.startsWith('freq_stats_'));
+      final keys = _prefs!.getKeys().where(
+        (key) => key.startsWith('freq_stats_'),
+      );
 
       for (final key in keys) {
         final adType = key.substring('freq_stats_'.length);
@@ -357,7 +479,11 @@ class FrequencyController {
         }
       }
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController._loadPersistedStats', e as Exception, stackTrace);
+      _logger.logException(
+        'FrequencyController._loadPersistedStats',
+        e as Exception,
+        stackTrace,
+      );
     }
   }
 
@@ -371,11 +497,21 @@ class FrequencyController {
         // Implementar serialização das estatísticas
         // Por enquanto, não persiste dados complexos
         await _prefs!.setInt('freq_stats_${adType}_total', stats.totalRequests);
-        await _prefs!.setInt('freq_stats_${adType}_success', stats.successfulRequests);
-        await _prefs!.setInt('freq_stats_${adType}_failures', stats.failedRequests);
+        await _prefs!.setInt(
+          'freq_stats_${adType}_success',
+          stats.successfulRequests,
+        );
+        await _prefs!.setInt(
+          'freq_stats_${adType}_failures',
+          stats.failedRequests,
+        );
       }
     } catch (e, stackTrace) {
-      _logger.logException('FrequencyController._persistStats', e as Exception, stackTrace);
+      _logger.logException(
+        'FrequencyController._persistStats',
+        e as Exception,
+        stackTrace,
+      );
     }
   }
 

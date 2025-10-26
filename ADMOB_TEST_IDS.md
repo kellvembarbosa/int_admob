@@ -62,18 +62,18 @@ Este documento contém os IDs de anúncios de teste oficiais do Google AdMob par
 await AdManager.instance.initialize(
   config: AdConfig(
     androidIds: {
-      'banner': 'ca-app-pub-3940256099942544/6300978111',
-      'interstitial': 'ca-app-pub-3940256099942544/1033173712',
-      'rewarded': 'ca-app-pub-3940256099942544/5224354917',
-      'rewarded_interstitial': 'ca-app-pub-3940256099942544/6978759866',
-      'open_ad': 'ca-app-pub-3940256099942544/9257395921',
+      AdUnitType.banner: 'ca-app-pub-3940256099942544/6300978111',
+      AdUnitType.interstitial: 'ca-app-pub-3940256099942544/1033173712',
+      AdUnitType.rewarded: 'ca-app-pub-3940256099942544/5224354917',
+      AdUnitType.rewardedInterstitial: 'ca-app-pub-3940256099942544/5354046379',
+      AdUnitType.appOpen: 'ca-app-pub-3940256099942544/9257395921',
     },
     iosIds: {
-      'banner': 'ca-app-pub-3940256099942544/2934735716',
-      'interstitial': 'ca-app-pub-3940256099942544/4411468910',
-      'rewarded': 'ca-app-pub-3940256099942544/1712485313',
-      'rewarded_interstitial': 'ca-app-pub-3940256099942544/6978759866',
-      'open_ad': 'ca-app-pub-3940256099942544/5575463023',
+      AdUnitType.banner: 'ca-app-pub-3940256099942544/2934735716',
+      AdUnitType.interstitial: 'ca-app-pub-3940256099942544/4411468910',
+      AdUnitType.rewarded: 'ca-app-pub-3940256099942544/1712485313',
+      AdUnitType.rewardedInterstitial: 'ca-app-pub-3940256099942544/6978759866',
+      AdUnitType.appOpen: 'ca-app-pub-3940256099942544/5575463023',
     },
     environment: AdEnvironment.test,
   ),

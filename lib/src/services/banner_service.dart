@@ -27,11 +27,20 @@ class BannerService {
   final Map<String, AdCallback> _callbacks = {};
 
   /// Carrega um banner
-  Future<AdResponse<gma.BannerAd>> loadBanner({required String adUnitId, required AdSize adSize, AdCallback? callback, String? customKey}) async {
+  Future<AdResponse<gma.BannerAd>> loadBanner({
+    required String adUnitId,
+    required AdSize adSize,
+    AdCallback? callback,
+    String? customKey,
+  }) async {
     final key = customKey ?? '${adSize.name}_$adUnitId';
 
     try {
-      _logger.logAdEvent('banner', 'load_start', {'adUnitId': adUnitId, 'adSize': adSize.name, 'key': key});
+      _logger.logAdEvent('banner', 'load_start', {
+        'adUnitId': adUnitId,
+        'adSize': adSize.name,
+        'key': key,
+      });
 
       // Se já existe um banner para esta chave, retorna-o
       if (_loadedBanners.containsKey(key)) {
@@ -61,9 +70,15 @@ class BannerService {
             _callbacks[key]?.callOnAdLoaded();
           },
           onAdFailedToLoad: (ad, error) {
-            _logger.logAdEvent('banner', 'failed_to_load', {'key': key, 'error': error.toString()});
+            _logger.logAdEvent('banner', 'failed_to_load', {
+              'key': key,
+              'error': error.toString(),
+            });
 
-            final adError = AdError.fromLoadAdError(error, adType: AdType.banner);
+            final adError = AdError.fromLoadAdError(
+              error,
+              adType: AdType.banner,
+            );
             _callbacks[key]?.callOnAdFailedToLoad(adError);
             _callbacks.remove(key);
           },
@@ -87,9 +102,17 @@ class BannerService {
 
       return AdResponse.success(bannerAd);
     } catch (e, stackTrace) {
-      _logger.logException('BannerService.loadBanner', e as Exception, stackTrace);
+      _logger.logException(
+        'BannerService.loadBanner',
+        e as Exception,
+        stackTrace,
+      );
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.banner, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e as Exception,
+        adType: AdType.banner,
+        stackTrace: stackTrace,
+      );
 
       _callbacks[key]?.callOnAdFailedToLoad(adError);
       _callbacks.remove(key);
@@ -105,15 +128,22 @@ class BannerService {
     AdCallback? callback,
     String? customKey,
   }) async {
-    final key = customKey ?? 'adaptive_${constraints.maxWidth.toInt()}_$adUnitId';
+    final key =
+        customKey ?? 'adaptive_${constraints.maxWidth.toInt()}_$adUnitId';
 
     try {
-      _logger.logAdEvent('adaptive_banner', 'load_start', {'adUnitId': adUnitId, 'maxWidth': constraints.maxWidth, 'key': key});
+      _logger.logAdEvent('adaptive_banner', 'load_start', {
+        'adUnitId': adUnitId,
+        'maxWidth': constraints.maxWidth,
+        'key': key,
+      });
 
       // Se já existe um banner adaptativo para esta chave, retorna-o
       if (_loadedBanners.containsKey(key)) {
         final existingAd = _loadedBanners[key]!;
-        _logger.logAdEvent('adaptive_banner', 'loaded_from_cache', {'key': key});
+        _logger.logAdEvent('adaptive_banner', 'loaded_from_cache', {
+          'key': key,
+        });
         callback?.callOnAdLoaded();
         return AdResponse.success(existingAd);
       }
@@ -124,7 +154,10 @@ class BannerService {
       }
 
       // Calcula o tamanho adaptativo
-      final anchoredAdaptiveBannerAdSize = await gma.AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(constraints.maxWidth.truncate());
+      final anchoredAdaptiveBannerAdSize = await gma
+          .AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+        constraints.maxWidth.truncate(),
+      );
 
       if (anchoredAdaptiveBannerAdSize == null) {
         final adError = AdError(
@@ -156,9 +189,15 @@ class BannerService {
             _callbacks[key]?.callOnAdLoaded();
           },
           onAdFailedToLoad: (ad, error) {
-            _logger.logAdEvent('adaptive_banner', 'failed_to_load', {'key': key, 'error': error.toString()});
+            _logger.logAdEvent('adaptive_banner', 'failed_to_load', {
+              'key': key,
+              'error': error.toString(),
+            });
 
-            final adError = AdError.fromLoadAdError(error, adType: AdType.banner);
+            final adError = AdError.fromLoadAdError(
+              error,
+              adType: AdType.banner,
+            );
             _callbacks[key]?.callOnAdFailedToLoad(adError);
             _callbacks.remove(key);
           },
@@ -182,9 +221,17 @@ class BannerService {
 
       return AdResponse.success(bannerAd);
     } catch (e, stackTrace) {
-      _logger.logException('BannerService.loadAdaptiveBanner', e as Exception, stackTrace);
+      _logger.logException(
+        'BannerService.loadAdaptiveBanner',
+        e as Exception,
+        stackTrace,
+      );
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.banner, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e as Exception,
+        adType: AdType.banner,
+        stackTrace: stackTrace,
+      );
 
       _callbacks[key]?.callOnAdFailedToLoad(adError);
       _callbacks.remove(key);
@@ -231,7 +278,11 @@ class BannerService {
 
   /// Obtém estatísticas do serviço
   Map<String, dynamic> getStats() {
-    return {'loadedBanners': _loadedBanners.length, 'registeredCallbacks': _callbacks.length, 'bannerKeys': _loadedBanners.keys.toList()};
+    return {
+      'loadedBanners': _loadedBanners.length,
+      'registeredCallbacks': _callbacks.length,
+      'bannerKeys': _loadedBanners.keys.toList(),
+    };
   }
 
   /// Converte AdSize do package para AdSize do Google Mobile Ads

@@ -38,7 +38,8 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     const Text(
                       'Banner Example',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     AdBanner(
@@ -78,7 +79,8 @@ class HomeScreen extends StatelessWidget {
                     title: 'Frequency Limiter',
                     icon: Icons.timer,
                     color: Colors.purple,
-                    onTap: () => Navigator.pushNamed(context, '/frequency_limiter'),
+                    onTap: () =>
+                        Navigator.pushNamed(context, '/frequency_limiter'),
                   ),
                   _buildNavigationCard(
                     context,

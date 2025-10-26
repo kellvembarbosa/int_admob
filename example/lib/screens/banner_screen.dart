@@ -70,7 +70,8 @@ class _BannerScreenState extends State<BannerScreen> {
                   children: [
                     const Text(
                       'Banner Configuration',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
 
@@ -83,7 +84,8 @@ class _BannerScreenState extends State<BannerScreen> {
                       items: AdSize.values.map((size) {
                         return DropdownMenuItem<AdSize>(
                           value: size,
-                          child: Text('${size.description} (${size.width}x${size.height})'),
+                          child: Text(
+                              '${size.description} (${size.width}x${size.height})'),
                         );
                       }).toList(),
                       onChanged: (size) {
@@ -139,7 +141,8 @@ class _BannerScreenState extends State<BannerScreen> {
                   children: [
                     const Text(
                       'Banner Display',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
 
@@ -167,7 +170,8 @@ class _BannerScreenState extends State<BannerScreen> {
                               setState(() {
                                 _errorCount++;
                               });
-                              _showSnackBar('Failed to load banner: ${error.message}');
+                              _showSnackBar(
+                                  'Failed to load banner: ${error.message}');
                             },
                             onFallback: () {
                               setState(() {
@@ -191,7 +195,8 @@ class _BannerScreenState extends State<BannerScreen> {
                   children: [
                     const Text(
                       'Adaptive Banner',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 16),
 
@@ -202,7 +207,8 @@ class _BannerScreenState extends State<BannerScreen> {
                         _showSnackBar('Adaptive banner loaded successfully');
                       },
                       onAdFailedToLoad: (error) {
-                        _showSnackBar('Failed to load adaptive banner: ${error.message}');
+                        _showSnackBar(
+                            'Failed to load adaptive banner: ${error.message}');
                       },
                       onFallback: () {
                         _showSnackBar('Adaptive banner fallback displayed');
@@ -224,12 +230,14 @@ class _BannerScreenState extends State<BannerScreen> {
                   children: [
                     const Text(
                       'Statistics',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
                     Text('Loaded: $_loadCount'),
                     Text('Errors: $_errorCount'),
-                    Text('Success Rate: ${_loadCount + _errorCount > 0 ? ((_loadCount / (_loadCount + _errorCount)) * 100).toStringAsFixed(1) : 0}%'),
+                    Text(
+                        'Success Rate: ${_loadCount + _errorCount > 0 ? ((_loadCount / (_loadCount + _errorCount)) * 100).toStringAsFixed(1) : 0}%'),
                   ],
                 ),
               ),

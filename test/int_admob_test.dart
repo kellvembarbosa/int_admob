@@ -7,16 +7,16 @@ void main() {
     test('AdConfig validation', () {
       final config = AdConfig(
         androidIds: {
-          'banner': 'ca-app-pub-test/123',
-          'interstitial': 'ca-app-pub-test/456',
-          'rewarded': 'ca-app-pub-test/789',
-          'open_ad': 'ca-app-pub-test/012',
+          AdUnitType.banner: 'ca-app-pub-test/123',
+          AdUnitType.interstitial: 'ca-app-pub-test/456',
+          AdUnitType.rewarded: 'ca-app-pub-test/789',
+          AdUnitType.appOpen: 'ca-app-pub-test/012',
         },
         iosIds: {
-          'banner': 'ca-app-pub-test/321',
-          'interstitial': 'ca-app-pub-test/654',
-          'rewarded': 'ca-app-pub-test/987',
-          'open_ad': 'ca-app-pub-test/210',
+          AdUnitType.banner: 'ca-app-pub-test/321',
+          AdUnitType.interstitial: 'ca-app-pub-test/654',
+          AdUnitType.rewarded: 'ca-app-pub-test/987',
+          AdUnitType.appOpen: 'ca-app-pub-test/210',
         },
       );
 
@@ -42,14 +42,22 @@ void main() {
     });
 
     test('FrequencyControlConfig validation', () {
-      const config = FrequencyControlConfig(maxRequestsPerMinute: 5, maxRequestsPerHour: 50, maxRequestsPerDay: 500);
+      const config = FrequencyControlConfig(
+        maxRequestsPerMinute: 5,
+        maxRequestsPerHour: 50,
+        maxRequestsPerDay: 500,
+      );
 
       expect(config.isValid, true);
       expect(config.maxRequestsPerMinute, 5);
     });
 
     test('AdError creation', () {
-      final error = AdError(code: 'TEST_ERROR', message: 'Test error message', domain: 'test.domain');
+      final error = AdError(
+        code: 'TEST_ERROR',
+        message: 'Test error message',
+        domain: 'test.domain',
+      );
 
       expect(error.code, 'TEST_ERROR');
       expect(error.message, 'Test error message');

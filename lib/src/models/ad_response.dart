@@ -14,7 +14,12 @@ class AdResponse<T> {
   /// Timestamp de quando a resposta foi criada
   final DateTime timestamp;
 
-  const AdResponse._({required this.success, this.ad, this.error, required this.timestamp});
+  const AdResponse._({
+    required this.success,
+    this.ad,
+    this.error,
+    required this.timestamp,
+  });
 
   /// Cria uma resposta de sucesso
   factory AdResponse.success(T ad) {
@@ -23,7 +28,11 @@ class AdResponse<T> {
 
   /// Cria uma resposta de falha
   factory AdResponse.failure(AdError error) {
-    return AdResponse._(success: false, error: error, timestamp: DateTime.now());
+    return AdResponse._(
+      success: false,
+      error: error,
+      timestamp: DateTime.now(),
+    );
   }
 
   /// Verifica se a resposta foi bem-sucedida
@@ -44,7 +53,9 @@ class AdResponse<T> {
       try {
         return AdResponse.success(mapper(ad as T));
       } catch (e, stackTrace) {
-        return AdResponse.failure(AdError.fromException(e as Exception, stackTrace: stackTrace));
+        return AdResponse.failure(
+          AdError.fromException(e as Exception, stackTrace: stackTrace),
+        );
       }
     }
     return AdResponse.failure(error!);
@@ -56,7 +67,9 @@ class AdResponse<T> {
       try {
         action(ad as T);
       } catch (e, stackTrace) {
-        return AdResponse.failure(AdError.fromException(e as Exception, stackTrace: stackTrace));
+        return AdResponse.failure(
+          AdError.fromException(e as Exception, stackTrace: stackTrace),
+        );
       }
     }
     return this;
@@ -104,7 +117,10 @@ class AdResponse<T> {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is AdResponse<T> && other.success == success && other.ad == ad && other.error == error;
+    return other is AdResponse<T> &&
+        other.success == success &&
+        other.ad == ad &&
+        other.error == error;
   }
 
   @override

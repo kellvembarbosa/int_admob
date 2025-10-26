@@ -6,12 +6,14 @@ class FrequencyLimiterExample extends StatefulWidget {
   const FrequencyLimiterExample({Key? key}) : super(key: key);
 
   @override
-  State<FrequencyLimiterExample> createState() => _FrequencyLimiterExampleState();
+  State<FrequencyLimiterExample> createState() =>
+      _FrequencyLimiterExampleState();
 }
 
 class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
   final AdLogger _logger = AdLogger.instance;
-  final InterstitialFrequencyLimiter _frequencyLimiter = InterstitialFrequencyLimiter.instance;
+  final InterstitialFrequencyLimiter _frequencyLimiter =
+      InterstitialFrequencyLimiter.instance;
 
   int _interstitialAttempts = 0;
   int _rewardedAttempts = 0;
@@ -28,19 +30,7 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
   Future<void> _initializeAdManager() async {
     try {
       await AdManager.instance.initialize(
-        config: AdConfig(
-          androidIds: {
-            'banner': 'ca-app-pub-3940256099942544/6300978111',
-            'interstitial': 'ca-app-pub-3940256099942544/1033173712',
-            'rewarded': 'ca-app-pub-3940256099942544/5354046379',
-            'open_ad': 'ca-app-pub-3940256099942544/9257395921',
-          },
-          iosIds: {
-            'banner': 'ca-app-pub-3940256099942544/2934735716',
-            'interstitial': 'ca-app-pub-3940256099942544/4411468910',
-            'rewarded': 'ca-app-pub-3940256099942544/1712485313',
-            'open_ad': 'ca-app-pub-3940256099942544/5575463023',
-          },
+        config: AdConfig.withDefaults(
           environment: AdEnvironment.test,
           // Configura o intervalo mínimo entre anúncios para 15 segundos
           interstitialShowInterval: const Duration(seconds: 15),
@@ -65,7 +55,8 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
       _interstitialAttempts++;
     });
 
-    _logger.info('Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
+    _logger.info(
+        'Attempting to show interstitial ad (attempt #$_interstitialAttempts)');
 
     final success = await AdManager.instance.showInterstitial(
       onDismissed: () {
@@ -99,7 +90,8 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
       _rewardedAttempts++;
     });
 
-    _logger.info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
+    _logger
+        .info('Attempting to show rewarded ad (attempt #$_rewardedAttempts)');
 
     final success = await AdManager.instance.showRewardedInterstitial(
       onRewarded: (reward) {
@@ -147,6 +139,7 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
         _showSnackBar('Failed to force show interstitial: ${error.message}');
         _updateStats();
       },
+      forceShow: true,
       // Força a exibição ignorando o limite de frequência
       // Isso é implementado internamente no AdManager
     );
@@ -177,7 +170,8 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
   /// Exibe um SnackBar
   void _showSnackBar(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Exibe o relatório de debug do limitador de frequência
@@ -187,12 +181,15 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
 
     showDialog(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Frequency Limiter Debug Report'),
-            content: SingleChildScrollView(child: SelectableText(report)),
-            actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
-          ),
+      builder: (context) => AlertDialog(
+        title: const Text('Frequency Limiter Debug Report'),
+        content: SingleChildScrollView(child: SelectableText(report)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'))
+        ],
+      ),
     );
   }
 
@@ -205,7 +202,12 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Frequency Limiter Example'),
-        actions: [IconButton(icon: const Icon(Icons.bug_report), onPressed: _showDebugReport, tooltip: 'Show Debug Report')],
+        actions: [
+          IconButton(
+              icon: const Icon(Icons.bug_report),
+              onPressed: _showDebugReport,
+              tooltip: 'Show Debug Report')
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -219,11 +221,14 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Statistics', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('Statistics',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Text('Interstitial Attempts: $_interstitialAttempts'),
                     Text('Blocked Interstitial: $_blockedInterstitialAttempts'),
-                    Text('Time Until Next Interstitial: ${interstitialRemaining}s'),
+                    Text(
+                        'Time Until Next Interstitial: ${interstitialRemaining}s'),
                     const SizedBox(height: 8),
                     Text('Rewarded Attempts: $_rewardedAttempts'),
                     Text('Blocked Rewarded: $_blockedRewardedAttempts'),
@@ -242,28 +247,29 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Actions', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('Actions',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 16),
-
-                    ElevatedButton(onPressed: _showInterstitial, child: const Text('Show Interstitial')),
-
+                    ElevatedButton(
+                        onPressed: _showInterstitial,
+                        child: const Text('Show Interstitial')),
                     const SizedBox(height: 8),
-
-                    ElevatedButton(onPressed: _showRewarded, child: const Text('Show Rewarded')),
-
+                    ElevatedButton(
+                        onPressed: _showRewarded,
+                        child: const Text('Show Rewarded')),
                     const SizedBox(height: 8),
-
                     ElevatedButton(
                       onPressed: _forceShowInterstitial,
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.orange),
                       child: const Text('Force Show Interstitial'),
                     ),
-
                     const SizedBox(height: 8),
-
                     ElevatedButton(
                       onPressed: _resetFrequencyLimiter,
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                      style:
+                          ElevatedButton.styleFrom(backgroundColor: Colors.red),
                       child: const Text('Reset Frequency Limiter'),
                     ),
                   ],
@@ -280,7 +286,9 @@ class _FrequencyLimiterExampleState extends State<FrequencyLimiterExample> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Information', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text('Information',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     const Text(
                       'This example demonstrates the frequency limiter for interstitial ads. '

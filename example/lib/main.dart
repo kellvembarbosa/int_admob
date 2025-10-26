@@ -11,15 +11,12 @@ import 'test_ad_config.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Detecta a plataforma atual
-  final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-
   // Inicializa o AdManager com IDs de teste corretos
   await AdManager.instance.initialize(
-    config: AdConfig(
-      androidIds: TestAdConfig.getAllAdUnitIds(isAndroid: true),
-      iosIds: TestAdConfig.getAllAdUnitIds(isAndroid: false),
+    config: AdConfig.withDefaults(
       environment: AdEnvironment.test,
+      androidOverrides: TestAdConfig.getAllAdUnitIds(isAndroid: true),
+      iosOverrides: TestAdConfig.getAllAdUnitIds(isAndroid: false),
       enableAutoPreload: true,
       // Configura o intervalo mínimo entre anúncios para 15 segundos
       interstitialShowInterval: const Duration(seconds: 15),

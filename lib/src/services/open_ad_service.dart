@@ -35,7 +35,10 @@ class OpenAdService {
   final Duration _minIntervalBetweenShows = const Duration(hours: 4);
 
   /// Carrega um App Open Ad
-  Future<AdResponse<gma.AppOpenAd>> loadOpenAd({required String adUnitId, AdCallback? callback}) async {
+  Future<AdResponse<gma.AppOpenAd>> loadOpenAd({
+    required String adUnitId,
+    AdCallback? callback,
+  }) async {
     try {
       _logger.logAdEvent('open_ad', 'load_start', {'adUnitId': adUnitId});
 
@@ -71,9 +74,14 @@ class OpenAdService {
             completer.complete(AdResponse.success(ad));
           },
           onAdFailedToLoad: (gma.LoadAdError error) {
-            _logger.logAdEvent('open_ad', 'failed_to_load', {'error': error.toString()});
+            _logger.logAdEvent('open_ad', 'failed_to_load', {
+              'error': error.toString(),
+            });
 
-            final adError = AdError.fromLoadAdError(error, adType: AdType.openAd);
+            final adError = AdError.fromLoadAdError(
+              error,
+              adType: AdType.openAd,
+            );
             _callback?.callOnAdFailedToLoad(adError);
             _callback = null;
             _isAvailable = false;
@@ -84,9 +92,17 @@ class OpenAdService {
 
       return await completer.future;
     } catch (e, stackTrace) {
-      _logger.logException('OpenAdService.loadOpenAd', e as Exception, stackTrace);
+      _logger.logException(
+        'OpenAdService.loadOpenAd',
+        e as Exception,
+        stackTrace,
+      );
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.openAd, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e as Exception,
+        adType: AdType.openAd,
+        stackTrace: stackTrace,
+      );
 
       _callback?.callOnAdFailedToLoad(adError);
       _callback = null;
@@ -97,7 +113,10 @@ class OpenAdService {
   }
 
   /// Exibe o App Open Ad
-  Future<bool> showOpenAd({AdCallback? callback, bool forceShow = false}) async {
+  Future<bool> showOpenAd({
+    AdCallback? callback,
+    bool forceShow = false,
+  }) async {
     try {
       if (_appOpenAd == null || !_isAvailable) {
         _logger.warning('No open ad available');
@@ -133,9 +152,17 @@ class OpenAdService {
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('OpenAdService.showOpenAd', e as Exception, stackTrace);
+      _logger.logException(
+        'OpenAdService.showOpenAd',
+        e as Exception,
+        stackTrace,
+      );
 
-      final adError = AdError.fromException(e as Exception, adType: AdType.openAd, stackTrace: stackTrace);
+      final adError = AdError.fromException(
+        e as Exception,
+        adType: AdType.openAd,
+        stackTrace: stackTrace,
+      );
 
       _callback?.callOnAdFailedToLoad(adError);
       _callback = null;

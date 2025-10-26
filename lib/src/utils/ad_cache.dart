@@ -11,7 +11,12 @@ class CacheEntry<T> {
   final DateTime expiration;
   final String adType;
 
-  CacheEntry({required this.ad, required this.timestamp, required this.expiration, required this.adType});
+  CacheEntry({
+    required this.ad,
+    required this.timestamp,
+    required this.expiration,
+    required this.adType,
+  });
 
   /// Verifica se a entrada ainda é válida
   bool get isValid => DateTime.now().isBefore(expiration);
@@ -25,7 +30,8 @@ class CacheEntry<T> {
   /// Serializa a entrada para JSON
   Map<String, dynamic> toJson() {
     return {
-      'ad': ad.toString(), // Simplificado - na prática precisaria de serialização específica
+      'ad':
+          ad.toString(), // Simplificado - na prática precisaria de serialização específica
       'timestamp': timestamp.toIso8601String(),
       'expiration': expiration.toIso8601String(),
       'adType': adType,
@@ -64,20 +70,37 @@ class AdCache {
       _startCleanupTimer();
       _logger.info('AdCache initialized');
     } catch (e, stackTrace) {
-      _logger.logException('AdCache initialization', e as Exception, stackTrace);
+      _logger.logException(
+        'AdCache initialization',
+        e as Exception,
+        stackTrace,
+      );
     }
   }
 
   /// Inicia o timer de limpeza automática
   void _startCleanupTimer() {
     _cleanupTimer?.cancel();
-    _cleanupTimer = Timer.periodic(Duration(minutes: 5), (_) => _cleanupExpiredEntries());
+    _cleanupTimer = Timer.periodic(
+      Duration(minutes: 5),
+      (_) => _cleanupExpiredEntries(),
+    );
   }
 
   /// Armazena um anúncio no cache
-  Future<void> storeAd<T>(String key, T ad, Duration timeout, {String adType = 'unknown'}) async {
+  Future<void> storeAd<T>(
+    String key,
+    T ad,
+    Duration timeout, {
+    String adType = 'unknown',
+  }) async {
     try {
-      final entry = CacheEntry<T>(ad: ad, timestamp: DateTime.now(), expiration: DateTime.now().add(timeout), adType: adType);
+      final entry = CacheEntry<T>(
+        ad: ad,
+        timestamp: DateTime.now(),
+        expiration: DateTime.now().add(timeout),
+        adType: adType,
+      );
 
       // Armazena em memória
       _memoryCache[key] = entry;
@@ -88,7 +111,9 @@ class AdCache {
       }
 
       _logger.logCacheOperation('store', key, true);
-      _logger.debug('Ad cached: $key (expires in ${timeout.inMinutes} minutes)');
+      _logger.debug(
+        'Ad cached: $key (expires in ${timeout.inMinutes} minutes)',
+      );
     } catch (e, stackTrace) {
       _logger.logException('AdCache.storeAd', e as Exception, stackTrace);
       _logger.logCacheOperation('store', key, false);
@@ -152,7 +177,11 @@ class AdCache {
       _logger.logCacheOperation('remove', key, true);
       _logger.debug('Ad removed from cache: $key');
     } catch (e, stackTrace) {
-      _logger.logException('AdCache.removeAd', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'AdCache.removeAd',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
       _logger.logCacheOperation('remove', key, false);
     }
   }
@@ -163,7 +192,9 @@ class AdCache {
       _memoryCache.clear();
 
       if (_prefs != null) {
-        final keys = _prefs!.getKeys().where((key) => key.startsWith('admob_cache_'));
+        final keys = _prefs!.getKeys().where(
+          (key) => key.startsWith('admob_cache_'),
+        );
         for (final key in keys) {
           await _prefs!.remove(key);
         }
@@ -171,7 +202,11 @@ class AdCache {
 
       _logger.info('Cache cleared completely');
     } catch (e, stackTrace) {
-      _logger.logException('AdCache.clearCache', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'AdCache.clearCache',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
     }
   }
 
@@ -188,7 +223,11 @@ class AdCache {
       entry = await _getFromPreferences(key);
       return entry?.isValid ?? false;
     } catch (e, stackTrace) {
-      _logger.logException('AdCache.isAdValid', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'AdCache.isAdValid',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
       return false;
     }
   }
@@ -211,8 +250,21 @@ class AdCache {
     }
 
     return {
-      'memoryCache': {'total': _memoryCache.length, 'valid': validCount, 'expired': expiredCount, 'byType': typeCount},
-      'preferencesCache': {'enabled': _prefs != null, 'size': _prefs?.getKeys().where((key) => key.startsWith('admob_cache_')).length ?? 0},
+      'memoryCache': {
+        'total': _memoryCache.length,
+        'valid': validCount,
+        'expired': expiredCount,
+        'byType': typeCount,
+      },
+      'preferencesCache': {
+        'enabled': _prefs != null,
+        'size':
+            _prefs
+                ?.getKeys()
+                .where((key) => key.startsWith('admob_cache_'))
+                .length ??
+            0,
+      },
       'cleanupTimerActive': _cleanupTimer?.isActive ?? false,
     };
   }
@@ -239,7 +291,11 @@ class AdCache {
         _logger.debug('Cleaned up ${expiredKeys.length} expired cache entries');
       }
     } catch (e, stackTrace) {
-      _logger.logException('AdCache._cleanupExpiredEntries', e as Exception, stackTrace);
+      _logger.logException(
+        'AdCache._cleanupExpiredEntries',
+        e as Exception,
+        stackTrace,
+      );
     }
   }
 
@@ -277,7 +333,11 @@ class AdCache {
   /// Verifica se um objeto é serializável
   bool _isSerializable(dynamic object) {
     // Simplificado - na prática precisaria de verificação mais robusta
-    return object is String || object is num || object is bool || object is Map || object is List;
+    return object is String ||
+        object is num ||
+        object is bool ||
+        object is Map ||
+        object is List;
   }
 
   /// Força a limpeza de entradas expiradas
@@ -297,7 +357,9 @@ class AdCache {
 
       // Calcula tamanho do cache em SharedPreferences
       if (_prefs != null) {
-        final keys = _prefs!.getKeys().where((key) => key.startsWith('admob_cache_'));
+        final keys = _prefs!.getKeys().where(
+          (key) => key.startsWith('admob_cache_'),
+        );
         for (final key in keys) {
           final value = _prefs!.getString(key);
           if (value != null) {

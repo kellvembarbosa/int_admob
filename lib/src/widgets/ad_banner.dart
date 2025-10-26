@@ -5,6 +5,7 @@ import '../core/ad_logger.dart';
 import '../core/ad_manager.dart';
 import '../enums/ad_size.dart';
 import '../enums/ad_status.dart';
+import '../enums/ad_unit_type.dart';
 import '../models/ad_callback.dart';
 import '../models/ad_error.dart';
 import '../services/banner_service.dart';
@@ -59,7 +60,8 @@ class AdBanner extends StatefulWidget {
   State<AdBanner> createState() => _AdBannerState();
 }
 
-class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin {
+class _AdBannerState extends State<AdBanner>
+    with AutomaticKeepAliveClientMixin {
   final AdLogger _logger = AdLogger.instance;
   final BannerService _bannerService = BannerService.instance;
 
@@ -83,7 +85,9 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
     super.didUpdateWidget(oldWidget);
 
     // Recarrega se o ID do anúncio ou tamanho mudou
-    if (oldWidget.adUnitId != widget.adUnitId || oldWidget.adSize != widget.adSize || oldWidget.customKey != widget.customKey) {
+    if (oldWidget.adUnitId != widget.adUnitId ||
+        oldWidget.adSize != widget.adSize ||
+        oldWidget.customKey != widget.customKey) {
       _disposeAd();
       _initializeAd();
     }
@@ -110,7 +114,9 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
       _adUnitId = widget.adUnitId;
       if (_adUnitId == null) {
         try {
-          _adUnitId = AdManager.instance.config.getAdUnitId('banner');
+          _adUnitId = AdManager.instance.config.getAdUnitIdByType(
+            AdUnitType.banner,
+          );
         } catch (e) {
           _logger.warning('AdManager not initialized, using fallback');
           _adUnitId = '';
@@ -118,7 +124,13 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
       }
 
       if (_adUnitId == null || _adUnitId!.isEmpty) {
-        _showError(AdError(code: 'NO_AD_UNIT_ID', message: 'No ad unit ID provided', domain: 'int_admob'));
+        _showError(
+          AdError(
+            code: 'NO_AD_UNIT_ID',
+            message: 'No ad unit ID provided',
+            domain: 'int_admob',
+          ),
+        );
         return;
       }
 
@@ -151,8 +163,14 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
         _showError(response.error!);
       }
     } catch (e, stackTrace) {
-      _logger.logException('AdBanner._initializeAd', e as Exception, stackTrace);
-      _showError(AdError.fromException(e, adType: AdType.banner, stackTrace: stackTrace));
+      _logger.logException(
+        'AdBanner._initializeAd',
+        e as Exception,
+        stackTrace,
+      );
+      _showError(
+        AdError.fromException(e, adType: AdType.banner, stackTrace: stackTrace),
+      );
     }
   }
 
@@ -188,7 +206,10 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
     return Container(
       height: widget.adSize.height?.toDouble() ?? 50,
       alignment: Alignment.center,
-      child: const Text('Ad Space', style: TextStyle(color: Colors.grey, fontSize: 12)),
+      child: const Text(
+        'Ad Space',
+        style: TextStyle(color: Colors.grey, fontSize: 12),
+      ),
     );
   }
 
@@ -197,7 +218,11 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
     return Container(
       height: widget.adSize.height?.toDouble() ?? 50,
       alignment: Alignment.center,
-      child: const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+      child: const SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
     );
   }
 
@@ -211,7 +236,10 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
         children: [
           const Icon(Icons.error_outline, color: Colors.grey, size: 16),
           const SizedBox(height: 4),
-          Text('Ad unavailable', style: TextStyle(color: Colors.grey, fontSize: 10)),
+          Text(
+            'Ad unavailable',
+            style: TextStyle(color: Colors.grey, fontSize: 10),
+          ),
         ],
       ),
     );
@@ -223,12 +251,20 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
 
     // Se houve erro, mostra fallback
     if (_hasError) {
-      return Container(margin: widget.margin, decoration: widget.decoration, child: _buildFallback());
+      return Container(
+        margin: widget.margin,
+        decoration: widget.decoration,
+        child: _buildFallback(),
+      );
     }
 
     // Se está carregando, mostra loading
     if (_isLoading) {
-      return Container(margin: widget.margin, decoration: widget.decoration, child: _buildLoading());
+      return Container(
+        margin: widget.margin,
+        decoration: widget.decoration,
+        child: _buildLoading(),
+      );
     }
 
     // Se o banner está disponível, mostra-o
@@ -236,11 +272,19 @@ class _AdBannerState extends State<AdBanner> with AutomaticKeepAliveClientMixin 
       return Container(
         margin: widget.margin,
         decoration: widget.decoration,
-        child: SizedBox(width: widget.adSize.width?.toDouble(), height: widget.adSize.height?.toDouble(), child: gma.AdWidget(ad: _bannerAd!)),
+        child: SizedBox(
+          width: widget.adSize.width?.toDouble(),
+          height: widget.adSize.height?.toDouble(),
+          child: gma.AdWidget(ad: _bannerAd!),
+        ),
       );
     }
 
     // Caso contrário, mostra fallback
-    return Container(margin: widget.margin, decoration: widget.decoration, child: _buildFallback());
+    return Container(
+      margin: widget.margin,
+      decoration: widget.decoration,
+      child: _buildFallback(),
+    );
   }
 }

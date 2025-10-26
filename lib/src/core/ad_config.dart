@@ -1,13 +1,15 @@
 import 'dart:io';
 import '../enums/ad_environment.dart';
+import '../enums/ad_unit_type.dart';
+import 'ad_unit_resolver.dart';
 
 /// Classe de configuração para IDs de anúncios por plataforma e ambiente
 class AdConfig {
   /// Mapa de IDs de anúncios para Android
-  final Map<String, String> androidIds;
+  final Map<AdUnitType, String> androidIds;
 
   /// Mapa de IDs de anúncios para iOS
-  final Map<String, String> iosIds;
+  final Map<AdUnitType, String> iosIds;
 
   /// Ambiente de execução (teste ou produção)
   final AdEnvironment environment;
@@ -30,9 +32,15 @@ class AdConfig {
   /// Tempo mínimo entre exibições de anúncios interstitial
   final Duration interstitialShowInterval;
 
-  const AdConfig({
-    required this.androidIds,
-    required this.iosIds,
+  late final AdUnitResolver _resolver = AdUnitResolver(
+    environment: environment,
+    androidUnits: androidIds,
+    iosUnits: iosIds,
+  );
+
+  AdConfig({
+    required Map<AdUnitType, String> androidIds,
+    required Map<AdUnitType, String> iosIds,
     this.environment = AdEnvironment.production,
     this.cacheTimeout = const Duration(hours: 1),
     this.maxRetries = 3,
@@ -40,49 +48,62 @@ class AdConfig {
     this.frequencyControl = const FrequencyControlConfig(),
     this.enableAutoPreload = true,
     this.interstitialShowInterval = const Duration(seconds: 30),
-  });
+  }) : androidIds = Map<AdUnitType, String>.unmodifiable(androidIds),
+       iosIds = Map<AdUnitType, String>.unmodifiable(iosIds);
 
-  /// Obtém o ID do anúncio para a plataforma atual
-  String getAdUnitId(String adType) {
-    final ids = Platform.isIOS ? iosIds : androidIds;
-
-    if (environment.isTest) {
-      return _getTestAdId(adType);
-    }
-
-    return ids[adType] ?? '';
+  /// Factory que aplica IDs padrão vazios e permite overrides por plataforma.
+  factory AdConfig.withDefaults({
+    required AdEnvironment environment,
+    Map<AdUnitType, String>? androidOverrides,
+    Map<AdUnitType, String>? iosOverrides,
+    Duration cacheTimeout = const Duration(hours: 1),
+    int maxRetries = 3,
+    Duration retryDelay = const Duration(seconds: 5),
+    FrequencyControlConfig frequencyControl = const FrequencyControlConfig(),
+    bool enableAutoPreload = true,
+    Duration interstitialShowInterval = const Duration(seconds: 30),
+  }) {
+    return AdConfig(
+      androidIds: _buildUnitMap(
+        environment,
+        AdPlatform.android,
+        androidOverrides,
+      ),
+      iosIds: _buildUnitMap(environment, AdPlatform.ios, iosOverrides),
+      environment: environment,
+      cacheTimeout: cacheTimeout,
+      maxRetries: maxRetries,
+      retryDelay: retryDelay,
+      frequencyControl: frequencyControl,
+      enableAutoPreload: enableAutoPreload,
+      interstitialShowInterval: interstitialShowInterval,
+    );
   }
 
-  /// Obtém ID de anúncio de teste baseado no tipo
-  String _getTestAdId(String adType) {
-    final isIOS = Platform.isIOS;
+  /// Obtém o ID do anúncio para a plataforma atual
+  String getAdUnitIdByType(AdUnitType adType, {AdPlatform? platform}) {
+    return _resolver.resolve(adType, platformOverride: platform);
+  }
 
-    switch (adType.toLowerCase()) {
-      case 'banner':
-        return isIOS ? TestAdIds.iosBanner : TestAdIds.androidBanner;
-      case 'interstitial':
-        return isIOS ? TestAdIds.iosInterstitial : TestAdIds.androidInterstitial;
-      case 'rewarded':
-      case 'rewarded_interstitial':
-        return isIOS ? TestAdIds.iosRewarded : TestAdIds.androidRewarded;
-      case 'open_ad':
-      case 'app_open':
-        return isIOS ? TestAdIds.iosOpenAd : TestAdIds.androidOpenAd;
-      default:
-        return isIOS ? TestAdIds.iosBanner : TestAdIds.androidBanner;
-    }
+  /// Mantido para compatibilidade com código legado baseado em string.
+  @Deprecated('Use getAdUnitIdByType com AdUnitType para maior segurança.')
+  String getAdUnitId(String adType) {
+    return _resolver.resolveByIdentifier(adType);
   }
 
   /// Verifica se a configuração é válida
   bool get isValid {
-    // Verificar se tem IDs para a plataforma atual
-    final ids = Platform.isIOS ? iosIds : androidIds;
-
-    // Verificar IDs obrigatórios
-    final requiredTypes = ['banner', 'interstitial', 'rewarded', 'open_ad'];
+    final platformIds = Platform.isIOS ? iosIds : androidIds;
+    final requiredTypes = {
+      AdUnitType.banner,
+      AdUnitType.interstitial,
+      AdUnitType.rewarded,
+      AdUnitType.appOpen,
+    };
 
     for (final type in requiredTypes) {
-      if (!ids.containsKey(type) || ids[type]!.isEmpty) {
+      final id = platformIds[type];
+      if (id == null || id.isEmpty) {
         return false;
       }
     }
@@ -106,8 +127,8 @@ class AdConfig {
 
   /// Cria uma cópia desta configuração com alguns valores alterados
   AdConfig copyWith({
-    Map<String, String>? androidIds,
-    Map<String, String>? iosIds,
+    Map<AdUnitType, String>? androidIds,
+    Map<AdUnitType, String>? iosIds,
     AdEnvironment? environment,
     Duration? cacheTimeout,
     int? maxRetries,
@@ -125,6 +146,22 @@ class AdConfig {
       frequencyControl: frequencyControl ?? this.frequencyControl,
       enableAutoPreload: enableAutoPreload ?? this.enableAutoPreload,
     );
+  }
+
+  /// Constrói um mapa com todos os tipos conhecidos preenchidos e overrides opcionais.
+  static Map<AdUnitType, String> _buildUnitMap(
+    AdEnvironment environment,
+    AdPlatform platform,
+    Map<AdUnitType, String>? overrides,
+  ) {
+    final units = <AdUnitType, String>{
+      for (final type in AdUnitType.values)
+        type: environment.isTest ? TestAdIds.forPlatform(platform, type) : '',
+    };
+    if (overrides != null && overrides.isNotEmpty) {
+      units.addAll(overrides);
+    }
+    return units;
   }
 
   @override
@@ -242,21 +279,4 @@ class FrequencyControlConfig {
         backoffMultiplier.hashCode ^
         maxBackoffDelay.hashCode;
   }
-}
-
-/// IDs de anúncios de teste do AdMob
-class TestAdIds {
-  // IDs para Android
-  static const String androidBanner = 'ca-app-pub-3940256099942544/6300978111';
-  static const String androidInterstitial = 'ca-app-pub-3940256099942544/1033173712';
-  static const String androidRewarded = 'ca-app-pub-3940256099942544/5224354917';
-  static const String androidRewardedInterstitial = 'ca-app-pub-3940256099942544/6978759866';
-  static const String androidOpenAd = 'ca-app-pub-3940256099942544/9257395921';
-
-  // IDs para iOS
-  static const String iosBanner = 'ca-app-pub-3940256099942544/2934735716';
-  static const String iosInterstitial = 'ca-app-pub-3940256099942544/4411468910';
-  static const String iosRewarded = 'ca-app-pub-3940256099942544/1712485313';
-  static const String iosRewardedInterstitial = 'ca-app-pub-3940256099942544/6978759866';
-  static const String iosOpenAd = 'ca-app-pub-3940256099942544/5575463023';
 }

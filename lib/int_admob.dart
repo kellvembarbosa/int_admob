@@ -21,6 +21,7 @@ export 'src/core/ad_logger.dart';
 export 'src/enums/ad_environment.dart';
 export 'src/enums/ad_size.dart';
 export 'src/enums/ad_status.dart';
+export 'src/enums/ad_unit_type.dart';
 export 'src/enums/log_level.dart';
 
 // Models

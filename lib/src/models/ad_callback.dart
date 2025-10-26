@@ -40,8 +40,14 @@ class AdCallback {
   });
 
   /// Cria um AdCallback apenas com callbacks de carregamento
-  factory AdCallback.loading({void Function()? onAdLoaded, void Function(AdError error)? onAdFailedToLoad}) {
-    return AdCallback(onAdLoaded: onAdLoaded, onAdFailedToLoad: onAdFailedToLoad);
+  factory AdCallback.loading({
+    void Function()? onAdLoaded,
+    void Function(AdError error)? onAdFailedToLoad,
+  }) {
+    return AdCallback(
+      onAdLoaded: onAdLoaded,
+      onAdFailedToLoad: onAdFailedToLoad,
+    );
   }
 
   /// Cria um AdCallback apenas com callbacks de exibição
@@ -51,7 +57,12 @@ class AdCallback {
     void Function()? onAdDismissed,
     void Function()? onAdImpression,
   }) {
-    return AdCallback(onAdOpened: onAdOpened, onAdClosed: onAdClosed, onAdDismissed: onAdDismissed, onAdImpression: onAdImpression);
+    return AdCallback(
+      onAdOpened: onAdOpened,
+      onAdClosed: onAdClosed,
+      onAdDismissed: onAdDismissed,
+      onAdImpression: onAdImpression,
+    );
   }
 
   /// Cria um AdCallback para anúncios premiado
@@ -60,12 +71,22 @@ class AdCallback {
     void Function()? onAdDismissed,
     void Function(AdError error)? onAdFailedToLoad,
   }) {
-    return AdCallback(onRewarded: onRewarded, onAdDismissed: onAdDismissed, onAdFailedToLoad: onAdFailedToLoad);
+    return AdCallback(
+      onRewarded: onRewarded,
+      onAdDismissed: onAdDismissed,
+      onAdFailedToLoad: onAdFailedToLoad,
+    );
   }
 
   /// Cria um AdCallback para fallback
-  factory AdCallback.fallback({void Function()? onFallback, void Function(AdError error)? onAdFailedToLoad}) {
-    return AdCallback(onFallback: onFallback, onAdFailedToLoad: onAdFailedToLoad);
+  factory AdCallback.fallback({
+    void Function()? onFallback,
+    void Function(AdError error)? onAdFailedToLoad,
+  }) {
+    return AdCallback(
+      onFallback: onFallback,
+      onAdFailedToLoad: onAdFailedToLoad,
+    );
   }
 
   /// Verifica se tem algum callback configurado
@@ -80,10 +101,15 @@ class AdCallback {
       onFallback != null;
 
   /// Verifica se tem callbacks de carregamento
-  bool get hasLoadingCallbacks => onAdLoaded != null || onAdFailedToLoad != null;
+  bool get hasLoadingCallbacks =>
+      onAdLoaded != null || onAdFailedToLoad != null;
 
   /// Verifica se tem callbacks de exibição
-  bool get hasDisplayCallbacks => onAdOpened != null || onAdClosed != null || onAdDismissed != null || onAdImpression != null;
+  bool get hasDisplayCallbacks =>
+      onAdOpened != null ||
+      onAdClosed != null ||
+      onAdDismissed != null ||
+      onAdImpression != null;
 
   /// Verifica se tem callbacks de recompensa
   bool get hasRewardCallbacks => onRewarded != null;

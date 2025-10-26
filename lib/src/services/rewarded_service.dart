@@ -11,7 +11,8 @@ import '../models/reward_item.dart';
 /// Serviço para gerenciamento de anúncios premiado (rewarded interstitial)
 class RewardedService {
   static RewardedService? _instance;
-  static RewardedService get instance => _instance ??= RewardedService._internal();
+  static RewardedService get instance =>
+      _instance ??= RewardedService._internal();
 
   RewardedService._internal();
 
@@ -27,7 +28,10 @@ class RewardedService {
   bool _isShowing = false;
 
   /// Carrega um anúncio premiado
-  Future<AdResponse<gma.RewardedInterstitialAd>> loadRewardedAd({required String adUnitId, AdCallback? callback}) async {
+  Future<AdResponse<gma.RewardedInterstitialAd>> loadRewardedAd({
+    required String adUnitId,
+    AdCallback? callback,
+  }) async {
     try {
       _logger.logAdEvent('rewarded', 'load_start', {'adUnitId': adUnitId});
 
@@ -46,27 +50,37 @@ class RewardedService {
       await gma.RewardedInterstitialAd.load(
         adUnitId: adUnitId,
         request: const gma.AdRequest(),
-        rewardedInterstitialAdLoadCallback: gma.RewardedInterstitialAdLoadCallback(
-          onAdLoaded: (gma.RewardedInterstitialAd ad) {
-            _logger.logAdEvent('rewarded', 'loaded');
-            _rewardedAd = ad;
-            _callback?.callOnAdLoaded();
-            completer.complete(AdResponse.success(ad));
-          },
-          onAdFailedToLoad: (gma.LoadAdError error) {
-            _logger.logAdEvent('rewarded', 'failed_to_load', {'error': error.toString()});
+        rewardedInterstitialAdLoadCallback:
+            gma.RewardedInterstitialAdLoadCallback(
+              onAdLoaded: (gma.RewardedInterstitialAd ad) {
+                _logger.logAdEvent('rewarded', 'loaded');
+                _rewardedAd = ad;
+                _callback?.callOnAdLoaded();
+                completer.complete(AdResponse.success(ad));
+              },
+              onAdFailedToLoad: (gma.LoadAdError error) {
+                _logger.logAdEvent('rewarded', 'failed_to_load', {
+                  'error': error.toString(),
+                });
 
-            final adError = AdError.fromLoadAdError(error, adType: AdType.rewardedInterstitial);
-            _callback?.callOnAdFailedToLoad(adError);
-            _callback = null;
-            completer.complete(AdResponse.failure(adError));
-          },
-        ),
+                final adError = AdError.fromLoadAdError(
+                  error,
+                  adType: AdType.rewardedInterstitial,
+                );
+                _callback?.callOnAdFailedToLoad(adError);
+                _callback = null;
+                completer.complete(AdResponse.failure(adError));
+              },
+            ),
       );
 
       return await completer.future;
     } catch (e, stackTrace) {
-      _logger.logException('RewardedService.loadRewardedAd', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'RewardedService.loadRewardedAd',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
 
       final adError = AdError.fromException(
         e is Exception ? e as Exception : Exception(e.toString()),
@@ -105,9 +119,15 @@ class RewardedService {
 
       await _rewardedAd!.show(
         onUserEarnedReward: (gma.AdWithoutView ad, gma.RewardItem reward) {
-          _logger.logAdEvent('rewarded', 'reward_earned', {'amount': reward.amount, 'type': reward.type});
+          _logger.logAdEvent('rewarded', 'reward_earned', {
+            'amount': reward.amount,
+            'type': reward.type,
+          });
 
-          final rewardItem = RewardItem(amount: reward.amount.toInt(), type: reward.type);
+          final rewardItem = RewardItem(
+            amount: reward.amount.toInt(),
+            type: reward.type,
+          );
 
           _callback?.callOnRewarded(rewardItem);
         },
@@ -115,7 +135,11 @@ class RewardedService {
 
       return true;
     } catch (e, stackTrace) {
-      _logger.logException('RewardedService.showRewardedAd', e is Exception ? e as Exception : Exception(e.toString()), stackTrace);
+      _logger.logException(
+        'RewardedService.showRewardedAd',
+        e is Exception ? e as Exception : Exception(e.toString()),
+        stackTrace,
+      );
 
       final adError = AdError.fromException(
         e is Exception ? e as Exception : Exception(e.toString()),
@@ -182,7 +206,12 @@ class RewardedService {
 
   /// Obtém estatísticas do serviço
   Map<String, dynamic> getStats() {
-    return {'isReady': isReady, 'isShowing': isShowing, 'hasAd': _rewardedAd != null, 'hasCallback': _callback != null};
+    return {
+      'isReady': isReady,
+      'isShowing': isShowing,
+      'hasAd': _rewardedAd != null,
+      'hasCallback': _callback != null,
+    };
   }
 
   /// Força o descarte do anúncio atual
@@ -203,11 +232,17 @@ class RewardedService {
   }
 
   /// Recarrega o anúncio atual (se existir)
-  Future<AdResponse<gma.RewardedInterstitialAd>?> reload({String? adUnitId, AdCallback? callback}) async {
+  Future<AdResponse<gma.RewardedInterstitialAd>?> reload({
+    String? adUnitId,
+    AdCallback? callback,
+  }) async {
     if (_rewardedAd != null && adUnitId != null) {
       final currentAdUnitId = adUnitId;
       dispose();
-      return await loadRewardedAd(adUnitId: currentAdUnitId, callback: callback);
+      return await loadRewardedAd(
+        adUnitId: currentAdUnitId,
+        callback: callback,
+      );
     }
     return null;
   }
@@ -221,6 +256,10 @@ class RewardedService {
 
     // O Google Mobile Ads não fornece informações sobre a recompensa antes da exibição
     // Retornamos informações genéricas
-    return {'type': 'unknown', 'amount': 'unknown', 'message': 'Reward information available only after ad display'};
+    return {
+      'type': 'unknown',
+      'amount': 'unknown',
+      'message': 'Reward information available only after ad display',
+    };
   }
 }
